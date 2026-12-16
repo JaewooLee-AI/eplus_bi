@@ -1,5 +1,6 @@
 .env
 .env.local
+.env.old-*
 .venv/
 __pycache__/
 .DS_Store
