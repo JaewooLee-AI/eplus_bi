@@ -72,6 +72,28 @@ export type DashboardData = {
 /* ------------------------------------------------------------------ 조회 */
 const PAGE = 1000; // PostgREST 기본 최대 행 수
 
+/** 일시적인 DB 오류: 콜드 스타트 직후 시간 초과, 그 직후 같은 연결의 '트랜잭션 중단' */
+const TRANSIENT = /statement timeout|current transaction is aborted|fetch failed|ECONNRESET/i;
+
+/** 일시적 오류면 잠깐 쉬었다가 한 번 더 요청한다 (그래도 실패하면 그 결과를 그대로 돌려줌) */
+export async function withRetry<R extends { error: { message: string } | null }>(run: () => PromiseLike<R>, tries = 2): Promise<R> {
+  let res: R;
+  try {
+    res = await run();
+  } catch (e) {
+    if (tries > 1 && TRANSIENT.test(String(e))) {
+      await new Promise((r) => setTimeout(r, 800));
+      return withRetry(run, tries - 1);
+    }
+    throw e;
+  }
+  if (res.error && tries > 1 && TRANSIENT.test(res.error.message)) {
+    await new Promise((r) => setTimeout(r, 800));
+    return withRetry(run, tries - 1);
+  }
+  return res;
+}
+
 /** 페이지 단위 조회. 예상 페이지 수(hint)만큼 동시에 요청하고, 더 있으면 이어서 받는다. */
 export async function fetchAll<T>(
   run: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
@@ -81,7 +103,7 @@ export async function fetchAll<T>(
   let page = 0;
   for (;;) {
     const batch = await Promise.all(
-      Array.from({ length: hint }, (_, i) => run((page + i) * PAGE, (page + i + 1) * PAGE - 1)),
+      Array.from({ length: hint }, (_, i) => withRetry(() => run((page + i) * PAGE, (page + i + 1) * PAGE - 1))),
     );
     for (const { data, error } of batch) {
       if (error) throw new Error(error.message);
@@ -110,8 +132,8 @@ const STEP_DEFS: { key: string; label: string; match: (cat: string, grp: string)
 export async function getDashboardData(supabase: SupabaseClient): Promise<DashboardData> {
   // 모든 조회를 동시에 보낸다 (기준일 필터는 받은 뒤 적용)
   const [kpiRes, accounts, alerts, allBal, forecast, pnl, cash, vendorAll, salesAll] = await Promise.all([
-    supabase.from("v_kpi_summary").select("*").single(),
-    supabase.from("bank_accounts").select("opening_balance"),
+    withRetry(() => supabase.from("v_kpi_summary").select("*").single()),
+    withRetry(() => supabase.from("bank_accounts").select("opening_balance")),
     fetchAll<Alert>((f, t) => supabase.from("v_alerts").select("*").order("event_date", { ascending: false }).range(f, t)),
     fetchAll<{ balance_date: string; closing_balance: number }>((f, t) =>
       supabase
