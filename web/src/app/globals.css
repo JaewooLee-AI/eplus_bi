@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+/* 디자인 토큰 — dataviz 기준 팔레트 (라이트/다크 각각 선택된 값) */
+:root {
+  color-scheme: light;
+  --page: #f9f9f9;
+  --surface: #ffffff;
+  --ink: #191919;
+  --ink-2: #666666;
+  --hairline: #e7e7e7;
+  --axis: #c2c2c2;
+  --accent: #257de0;
+  --good-text: #006c10;
+  --critical: #dc3c3d;
+  --warning: #fbb315;
+  --serious: #f18a59;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b;
+    --surface: #191919;
+    --ink: #efefef;
+    --ink-2: #9c9c9c;
+    --hairline: #303030;
+    --axis: #474747;
+    --accent: #338ced;
+    --good-text: #53c556;
+    --critical: #eb6263;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+  }
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-hairline: var(--hairline);
+  --color-accent: var(--accent);
+  --color-good-text: var(--good-text);
+  --color-critical: var(--critical);
+  --color-warning: var(--warning);
+  --color-serious: var(--serious);
+  --font-sans: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
+}
+
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}

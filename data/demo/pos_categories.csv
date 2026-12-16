@@ -1,0 +1,7 @@
+code,name,sort_order
+produce,농산,1
+meat,정육,2
+seafood,수산,3
+grocery,공산(가공식품),4
+deli,반찬·즉석,5
+household,생활용품,6

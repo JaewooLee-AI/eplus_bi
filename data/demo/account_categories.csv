@@ -1,0 +1,34 @@
+code,name,grp,flow,sort_order
+sales_card,카드매출 입금,revenue,in,10
+sales_cash,현금매출 입금,revenue,in,11
+sales_local,지역화폐 정산,revenue,in,12
+sales_delivery,배달앱 정산,revenue,in,13
+cogs_produce,매입-농산,cogs,out,20
+cogs_meat,매입-정육,cogs,out,21
+cogs_seafood,매입-수산,cogs,out,22
+cogs_grocery,매입-공산,cogs,out,23
+cogs_deli,매입-반찬,cogs,out,24
+cogs_household,매입-생활용품,cogs,out,25
+payroll,인건비(급여·상여),opex,out,30
+social_ins,4대보험,opex,out,31
+rent,임대료,opex,out,32
+maintenance,관리비,opex,out,33
+utility_elec,전기료,opex,out,34
+utility_water,수도료,opex,out,35
+utility_gas,가스료,opex,out,36
+telecom,통신비,opex,out,37
+security,보안·용역,opex,out,38
+rental,렌탈·유지보수,opex,out,39
+supplies,소모품·포장재,opex,out,40
+advertising,광고·전단,opex,out,41
+card_corp,법인카드 대금,opex,out,42
+equipment,설비·비품,opex,out,43
+fees,지급수수료(세무 등),opex,out,44
+interest,이자비용,non_operating,out,50
+loan_principal,차입금 상환,non_operating,out,51
+borrowing,차입금 입금,non_operating,in,52
+vat,부가가치세,tax,out,60
+corp_tax,법인세·지방소득세,tax,out,61
+withholding,원천세,tax,out,62
+internal,내부이체,transfer,both,70
+misc,기타,other,both,90

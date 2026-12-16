@@ -1,0 +1,31 @@
+id,store_code,name,category_code,counterparty,amount,pay_day,account_id,is_variable
+1,PN,임대료,rent,(주)평내프라자,18000000,5,2,False
+2,PN,관리비,maintenance,(주)평내프라자관리,3800000,25,2,True
+3,PN,전기요금,utility_elec,한국전력공사,5500000,20,2,True
+4,PN,수도요금,utility_water,남양주시상수도,450000,25,2,True
+5,PN,도시가스,utility_gas,경기도시가스,300000,27,2,True
+6,PN,통신·인터넷,telecom,KT,280000,21,2,False
+7,PN,무인경비,security,에스원,330000,26,2,False
+8,PN,POS유지보수,rental,(주)포스뱅크,250000,15,2,False
+9,PN,포장재·소모품,supplies,(주)대성포장,2800000,25,2,True
+10,HP,임대료,rent,호평타워관리단,12000000,5,4,False
+11,HP,관리비,maintenance,호평타워관리단관리,2736000,25,4,True
+12,HP,전기요금,utility_elec,한국전력공사,3960000,20,4,True
+13,HP,수도요금,utility_water,남양주시상수도,324000,25,4,True
+14,HP,도시가스,utility_gas,경기도시가스,216000,27,4,True
+15,HP,통신·인터넷,telecom,KT,201600,21,4,False
+16,HP,무인경비,security,에스원,330000,26,4,False
+17,HP,POS유지보수,rental,(주)포스뱅크,250000,15,4,False
+18,HP,포장재·소모품,supplies,(주)대성포장,2016000,25,4,True
+19,TG,임대료,rent,(주)퇴계원상가,9000000,5,6,False
+20,TG,관리비,maintenance,(주)퇴계원상가관리,2128000,25,6,True
+21,TG,전기요금,utility_elec,한국전력공사,3080000,20,6,True
+22,TG,수도요금,utility_water,남양주시상수도,252000,25,6,True
+23,TG,도시가스,utility_gas,경기도시가스,168000,27,6,True
+24,TG,통신·인터넷,telecom,KT,156800,21,6,False
+25,TG,무인경비,security,에스원,330000,26,6,False
+26,TG,POS유지보수,rental,(주)포스뱅크,250000,15,6,False
+27,TG,포장재·소모품,supplies,(주)대성포장,1568000,25,6,True
+28,HQ,법인카드 대금,card_corp,신한카드(법인),4500000,15,7,True
+29,HQ,운전자금대출 이자,interest,기업은행 대출이자,6000000,20,7,False
+30,HQ,세무기장료,fees,한결세무회계,550000,25,7,False

@@ -1,0 +1,9 @@
+code,name,deposit_label,settle_lag_days
+SH,신한카드,신한카드,2
+KB,KB국민카드,KB국민카드,2
+SS,삼성카드,삼성카드,2
+HD,현대카드,현대카드,2
+LT,롯데카드,롯데카드,3
+HN,하나카드,하나카드,2
+WR,우리카드,우리카드,3
+BC,비씨카드,BC카드,3
