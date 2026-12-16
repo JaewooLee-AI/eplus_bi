@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import { Suspense } from "react";
 import { getViewer } from "@/lib/viewer";
+import { withRetry } from "@/lib/dashboard-data";
 import { NoAccess, TopBar } from "@/components/ui/TopBar";
 import { ReconBoard, type AutoResolved, type LogRow, type ReconItem } from "@/components/reconcile/ReconBoard";
 
@@ -35,10 +36,19 @@ async function Reconcile() {
   }
   const canEdit = profile.role === "owner" || profile.role === "finance";
 
+  // 처리 기록·이력·기준일은 예외 목록과 동시에 요청 (목록 계산을 기다리지 않음)
+  const sidePromise = Promise.all([
+    supabase.from("recon_items").select("*").order("updated_at", { ascending: false }).limit(2000),
+    supabase.from("recon_item_log").select("*").order("at", { ascending: false }).limit(40),
+    supabase.rpc("data_as_of"),
+  ]);
+
   const items: ReconItem[] = [];
   let loadError: string | null = null;
   for (let off = 0; off < 20000; off += 1000) {
-    const { data, error } = await supabase.from("v_recon_items").select("*").order("event_date", { ascending: false }).order("item_key").range(off, off + 999);
+    const { data, error } = await withRetry(() =>
+      supabase.from("v_recon_items").select("*").order("event_date", { ascending: false }).order("item_key").range(off, off + 999),
+    );
     if (error) {
       loadError = error.message;
       break;
@@ -78,11 +88,7 @@ async function Reconcile() {
     );
   }
 
-  const [recRes, logRes, asOfRes] = await Promise.all([
-    supabase.from("recon_items").select("*").order("updated_at", { ascending: false }).limit(2000),
-    supabase.from("recon_item_log").select("*").order("at", { ascending: false }).limit(40),
-    supabase.rpc("data_as_of"),
-  ]);
+  const [recRes, logRes, asOfRes] = await sidePromise;
   const live = new Set(items.map((i) => i.item_key));
   const autoResolved: AutoResolved[] = (recRes.data ?? [])
     .filter((r) => !live.has(r.item_key))
