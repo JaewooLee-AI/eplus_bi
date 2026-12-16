@@ -23,10 +23,10 @@ export async function proxy(request: NextRequest) {
     },
   );
 
-  // createServerClient 와 getUser 사이에 다른 코드를 넣지 말 것 (세션 동기화)
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // createServerClient 와 getClaims 사이에 다른 코드를 넣지 말 것 (세션 동기화·토큰 갱신)
+  // getClaims: 토큰을 서명키로 바로 검증 (인증 서버 왕복 없음, 만료 시에만 갱신 요청)
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims?.sub;
 
   if (!user && !request.nextUrl.pathname.startsWith("/login")) {
     const url = request.nextUrl.clone();

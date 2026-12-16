@@ -18,13 +18,17 @@ export const ASSIGNABLE_ROLES = ["owner", "finance", "store_manager"] as const;
 
 export type Profile = { display_name: string; role: string; store_code: string | null; active: boolean };
 
-/** 로그인 사용자 + 프로필. 비로그인 시 /login 으로 이동 */
+/**
+ * 로그인 사용자 + 프로필. 비로그인 시 /login 으로 이동.
+ * getClaims(): 로그인 토큰(JWT)을 서명키로 서버에서 바로 검증 — 인증 서버 왕복 없음.
+ * (사용 중지 사용자는 아래 profiles.active 와 RLS 의 user_role() 이 매 요청 막는다)
+ */
 export async function getViewer() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const { data } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  if (!claims?.sub) redirect("/login");
+  const user = { id: claims.sub, email: typeof claims.email === "string" ? claims.email : undefined };
   // select * : 마이그레이션 006(active 컬럼) 적용 전에도 동작하도록
   const { data: row } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
   const profile: Profile | null = row

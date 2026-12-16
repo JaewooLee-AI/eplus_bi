@@ -32,7 +32,9 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 Supabase 반영 (`.env`: `SUPABASE_URL`, `SUPABASE_service_role`):
 
-1. 대시보드 SQL Editor 에서 마이그레이션 실행 (새 프로젝트는 `supabase/apply_all.sql` 한 번)
+1. 대시보드 SQL Editor 에서 마이그레이션 실행: 새 프로젝트는 `supabase/apply_all.sql`(001~003) → 2단계 적재·ETL → `004`~`017` 순서대로
+   (014·015 는 적재된 데이터의 최대 id 를 보고 번호를 정하므로 반드시 적재 뒤에 실행)
+   - 017: 대시보드·경리 집계를 미리 계산해 두고, 원본이 바뀌면 Supabase Cron 이 10초마다 확인해 다시 계산
 2. 데이터 적재 → ETL
 ```bash
 .venv/bin/python scripts/load_supabase_rest.py          # 최초 적재 (--reload: 삭제 후 재적재)
