@@ -7,6 +7,7 @@ import { krw, mmdd, pct, signedPct, ym } from "@/lib/format";
 import { STORE_NAME } from "@/lib/stores";
 import { ChartCard, StatTile } from "@/components/ui/Card";
 import { NoAccess, TopBar } from "@/components/ui/TopBar";
+import { IconCalendar, IconCashflow, IconFinance, IconShieldAlert } from "@/components/ui/Icons";
 import { UnclassifiedQueue } from "@/components/finance/UnclassifiedQueue";
 import { TxSearch } from "@/components/finance/TxSearch";
 import { CardFeeChart, PaymentScheduleChart, ReceiptDiffCharts, TransferSankey, type FeeRateRow, type PaymentDay } from "@/components/finance/FinanceCharts";
@@ -54,8 +55,8 @@ async function Finance() {
     return (
       <>
         <TopBar active="/finance" name={profile.display_name} role={profile.role} asOf={null} />
-        <section className="mt-6 rounded-2xl border border-hairline bg-surface p-6">
-          <h1 className="text-lg font-semibold">경리 화면 데이터를 불러오지 못했습니다</h1>
+        <section className="demo-card mt-6 rounded-2xl border border-hairline p-6">
+          <h1 className="text-lg font-bold text-ink">경리 화면 데이터를 불러오지 못했습니다</h1>
           <p className="mt-2 text-sm text-ink-2">
             {msg.includes("does not exist") || msg.includes("schema cache")
               ? "경리용 집계 뷰가 아직 없습니다. supabase/migrations/20261216000004_finance_views.sql 을 SQL Editor 에서 실행하세요."
@@ -144,9 +145,11 @@ async function Finance() {
       <h1 className="sr-only">경리 업무</h1>
 
       {/* 오늘 할 일 요약 */}
-      <section className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <a href="#queue" className="block">
           <StatTile
+            accent="amber"
+            icon={<IconFinance className="size-4" />}
             label="미분류 통장 거래"
             value={`${unTx.toLocaleString("ko-KR")}건`}
             note={`거래처 ${d.unclassified.length}곳 · 금액 ${krw(unAmt)}`}
@@ -154,6 +157,8 @@ async function Finance() {
         </a>
         <a href="#card" className="block">
           <StatTile
+            accent="rose"
+            icon={<IconShieldAlert className="size-4" />}
             label="카드 정산 예외"
             value={`${cardIssueCount}건`}
             note={`누락·지연·금액·수수료 차이 · 입금 대기 ${pendingCount}건`}
@@ -161,6 +166,8 @@ async function Finance() {
         </a>
         <a href="#receipt" className="block">
           <StatTile
+            accent="violet"
+            icon={<IconCashflow className="size-4" />}
             label="현금·지역화폐·배달 입금 차이"
             value={`${receiptFlags.length}주`}
             note="최근 26주 중 허용 ±5% 초과 (지점·수단별)"
@@ -168,6 +175,8 @@ async function Finance() {
         </a>
         <a href="#payments" className="block">
           <StatTile
+            accent="indigo"
+            icon={<IconCalendar className="size-4" />}
             label="향후 30일 지급 예정"
             value={krw(payTotal)}
             note={`확정(매입 대금) ${krw(payConfirmed)}${peak ? ` · 최대 ${mmdd(peak.date)} ${krw(peak.vendor + peak.fixed + peak.payroll)}` : ""}`}
@@ -176,38 +185,46 @@ async function Finance() {
       </section>
 
       {/* 1. 미분류 큐 */}
-      <section id="queue" className="mt-4 scroll-mt-4 rounded-2xl border border-hairline bg-surface p-4 sm:p-5">
-        <header className="mb-3">
-          <h2 className="text-[15px] font-semibold text-ink">미분류 거래 분류</h2>
-          <p className="mt-0.5 text-xs text-ink-2">
-            자동 분류 규칙에 걸리지 않은 통장 거래입니다. 같은 거래처는 한 번에 분류하고, “규칙으로 저장”을 켜 두면 다음 ETL부터 자동 분류됩니다.
-          </p>
+      <section id="queue" className="demo-card mt-5 scroll-mt-20 rounded-2xl border border-hairline/90 p-5 sm:p-6">
+        <header className="mb-4 flex items-start gap-2.5">
+          <span aria-hidden className="mt-1.5 h-4 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-amber-500 to-orange-500" />
+          <div>
+            <h2 className="text-[16px] font-bold tracking-tight text-ink">미분류 거래 분류</h2>
+            <p className="mt-0.5 text-xs leading-relaxed text-ink-2">
+              자동 분류 규칙에 걸리지 않은 통장 거래입니다. 같은 거래처는 한 번에 분류하고, “규칙으로 저장”을 켜 두면 다음 ETL부터 자동 분류됩니다.
+            </p>
+          </div>
         </header>
         <UnclassifiedQueue groups={d.unclassified} categories={d.categories} vendors={d.vendors} />
       </section>
 
       {/* 1-2. 거래 검색·개별 재분류 */}
-      <section id="search" className="mt-4 scroll-mt-4 rounded-2xl border border-hairline bg-surface p-4 sm:p-5">
-        <header className="mb-3">
-          <h2 className="text-[15px] font-semibold text-ink">거래 검색 · 개별 재분류</h2>
-          <p className="mt-0.5 text-xs text-ink-2">
-            이미 분류된 거래도 한 건씩 고칠 수 있습니다. 직접 고친 분류(수동)는 ETL을 다시 돌려도 유지됩니다. 내부이체로 매칭된 거래는 잠겨 있습니다.
-          </p>
+      <section id="search" className="demo-card mt-4 scroll-mt-20 rounded-2xl border border-hairline/90 p-5 sm:p-6">
+        <header className="mb-4 flex items-start gap-2.5">
+          <span aria-hidden className="mt-1.5 h-4 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-indigo-500 to-cyan-500" />
+          <div>
+            <h2 className="text-[16px] font-bold tracking-tight text-ink">거래 검색 · 개별 재분류</h2>
+            <p className="mt-0.5 text-xs leading-relaxed text-ink-2">
+              이미 분류된 거래도 한 건씩 고칠 수 있습니다. 직접 고친 분류(수동)는 ETL을 다시 돌려도 유지됩니다. 내부이체로 매칭된 거래는 잠겨 있습니다.
+            </p>
+          </div>
         </header>
         <TxSearch categories={d.categories} vendors={d.vendors} asOf={d.asOf} />
       </section>
 
       {/* 2. 카드 대사 */}
-      <div id="card" className="mt-4 grid scroll-mt-4 gap-4 lg:grid-cols-2">
+      <div id="card" className="mt-4 grid scroll-mt-20 gap-4 lg:grid-cols-2">
         <ChartCard
+          accent="rose"
           title="카드 승인 ↔ 정산 대사"
           subtitle={`${ym(since3)}~${ym(d.asOf)} 승인분 · 카드사 정산내역 기준 · 입금 대기 = 입금 예정일 전`}
         >
           <CardStatusMatrix rows={d.cardFee} since={since3} />
-          <h3 className="mt-4 mb-1 text-sm font-medium text-ink">처리할 예외</h3>
+          <h3 className="mt-5 mb-2 text-sm font-bold text-ink">처리할 예외</h3>
           <CardExceptionList exceptions={d.cardExceptions} feeRows={d.cardFee} />
         </ChartCard>
         <ChartCard
+          accent="violet"
           title="카드사별 수수료율"
           subtitle={`최근 3개 완료월(${ym(since3)}~${ym(addMonths(curMonth, -1))}) 실제 공제율 vs 계약 수수료율`}
           table={{
@@ -228,8 +245,9 @@ async function Finance() {
       </div>
 
       {/* 3. POS vs 통장 입금 */}
-      <div id="receipt" className="mt-4 scroll-mt-4">
+      <div id="receipt" className="mt-4 scroll-mt-20">
         <ChartCard
+          accent="cyan"
           title="POS 매출 ↔ 통장 입금 차이"
           subtitle="최근 26주 · 현금·지역화폐는 다음 영업일, 배달앱은 다음 주 수요일 입금 기준 예상액과 비교"
           table={{
@@ -251,14 +269,15 @@ async function Finance() {
       </div>
 
       {/* 4. 지급 일정 */}
-      <div id="payments" className="mt-4 grid scroll-mt-4 gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div id="payments" className="mt-4 grid scroll-mt-20 gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <ChartCard
+          accent="indigo"
           title="향후 30일 지급 일정"
           subtitle={`${mmdd(addDays(d.asOf, 1))}~${mmdd(until)} · 매입 대금은 발행된 계산서 기준 확정, 고정비·급여는 최근 실적 기준 예상`}
         >
           <PaymentScheduleChart days={payDays} />
         </ChartCard>
-        <ChartCard title="지급 예정 목록" subtitle={`${pays.length}건 · 합계 ${krw(payTotal)}`}>
+        <ChartCard accent="emerald" title="지급 예정 목록" subtitle={`${pays.length}건 · 합계 ${krw(payTotal)}`}>
           <PaymentList rows={pays} />
         </ChartCard>
       </div>
@@ -266,6 +285,7 @@ async function Finance() {
       {/* 5. 고정비 */}
       <div className="mt-4">
         <ChartCard
+          accent="amber"
           title="고정비 월별 지급 점검"
           subtitle={`최근 12개월 실제 출금액 · ▲ = 전년 동월 대비 1.5배 초과 (${fcAbnormal.length}건) · 셀에 마우스를 올리면 전년 대비 비율`}
         >
@@ -276,6 +296,7 @@ async function Finance() {
       {/* 6. 내부이체 */}
       <div className="mt-4">
         <ChartCard
+          accent="violet"
           title="지점 간 내부이체 흐름"
           subtitle="매출 계좌 → 본사 통합자금(화·금 16시 집금), 본사 → 지점 매입결제 계좌(전일 17시 지원)"
           table={{
@@ -298,14 +319,14 @@ async function Finance() {
 function Skeleton() {
   return (
     <div className="animate-pulse">
-      <div className="h-10 w-64 rounded bg-hairline" />
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="h-14 rounded-2xl bg-surface/80 ring-1 ring-hairline" />
+      <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-24 rounded-2xl bg-hairline/60" />
+          <div key={i} className="h-28 rounded-2xl bg-surface/80 ring-1 ring-hairline" />
         ))}
       </div>
-      <div className="mt-4 h-96 rounded-2xl bg-hairline/60" />
-      <p className="mt-3 text-center text-sm text-ink-2">경리 데이터를 불러오는 중…</p>
+      <div className="mt-4 h-96 rounded-2xl bg-surface/80 ring-1 ring-hairline" />
+      <p className="mt-4 text-center text-sm text-ink-2">경리 데이터를 불러오는 중…</p>
     </div>
   );
 }

@@ -74,9 +74,9 @@ function likeToRegex(p: string) {
 }
 
 const field =
-  "h-9 rounded-md border border-hairline bg-surface px-2.5 text-sm text-ink outline-none focus:border-accent disabled:opacity-50";
-const btn = "h-9 rounded-md px-3 text-sm whitespace-nowrap disabled:opacity-50";
-const sbtn = "h-7 rounded-md border border-hairline px-2 text-xs whitespace-nowrap disabled:opacity-50";
+  "h-9 rounded-lg border border-hairline bg-surface-2/80 px-2.5 text-sm text-ink outline-none transition-all focus:border-accent focus:bg-surface focus:ring-2 focus:ring-accent/15 disabled:opacity-50";
+const btn = "h-9 rounded-lg px-4 text-sm font-semibold whitespace-nowrap transition-all disabled:opacity-50";
+const sbtn = "h-7 rounded-lg border border-hairline bg-surface px-2.5 text-xs font-semibold whitespace-nowrap transition-colors hover:border-accent/50 hover:text-accent disabled:opacity-50";
 
 export function FixedCostAdmin({
   rows,
@@ -111,7 +111,6 @@ export function FixedCostAdmin({
   const compiled = useMemo(() => rules.map((r) => ({ re: likeToRegex(r.pattern), cat: r.category_code })), [rules]);
   const ruleFor = (cp: string) => compiled.find((r) => r.re.test(cp))?.cat ?? null;
 
-  // 기준 월·최근 3개월
   const month = asOf?.slice(0, 7) ?? "";
   const asOfDay = asOf ? Number(asOf.slice(8, 10)) : 0;
   const lastDay = asOf ? new Date(Number(asOf.slice(0, 4)), Number(asOf.slice(5, 7)), 0).getDate() : 31;
@@ -132,7 +131,6 @@ export function FixedCostAdmin({
     const p = paidMap.get(`${r.id}:${month}`);
     if (p) return { kind: "paid", text: `지급 ${won(p.amount)}` };
     const due = Math.min(r.pay_day, lastDay);
-    // 주말·휴일 조정을 감안해 지급일 3일 뒤까지는 '예정'
     if (asOfDay >= due + 3) return { kind: "late", text: `미지급 (${dayText(r.pay_day)} 지남)` };
     return { kind: "due", text: `예정 ${Number(month.slice(5))}/${due}` };
   };
@@ -230,21 +228,27 @@ export function FixedCostAdmin({
 
   return (
     <>
-      <section className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Tile label="월 고정비 (기준 금액)" value={`${man(monthlyBase)}원`} sub={`사용 중 ${active.length}개 항목`} />
-        <Tile label={`${Number(month.slice(5)) || ""}월 지급`} value={`${paidCnt} / ${active.length}`} sub={`${man(paidSum)}원 지급됨`} />
+      <section className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <Tile bar="from-indigo-500 to-violet-500" label="월 고정비 (기준 금액)" value={`${man(monthlyBase)}원`} sub={`사용 중 ${active.length}개 항목`} />
+        <Tile bar="from-emerald-500 to-teal-400" label={`${Number(month.slice(5)) || ""}월 지급`} value={`${paidCnt} / ${active.length}`} sub={`${man(paidSum)}원 지급됨`} />
         <Tile
+          bar="from-rose-500 to-orange-400"
           label="확인 필요"
           value={`${lateCnt + spikeCnt}건`}
           sub={lateCnt + spikeCnt ? `지급일 지남 ${lateCnt} · 전년 대비 급증 ${spikeCnt}` : "없음"}
           warn={lateCnt + spikeCnt > 0}
         />
-        <Tile label="미등록 반복 출금" value={`${candidates.length}건`} sub="매달 나가는데 목록에 없음" warn={candidates.length > 0} />
+        <Tile bar="from-amber-500 to-yellow-400" label="미등록 반복 출금" value={`${candidates.length}건`} sub="매달 나가는데 목록에 없음" warn={candidates.length > 0} />
       </section>
 
       {msg && (
-        <p role={msg.ok ? "status" : "alert"} className={`mt-4 text-sm ${msg.ok ? "text-ink" : "text-critical"}`}>
-          <span aria-hidden className="mr-1">
+        <p
+          role={msg.ok ? "status" : "alert"}
+          className={`mt-4 rounded-xl px-4 py-2.5 text-sm font-medium ${
+            msg.ok ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300" : "bg-rose-500/12 text-critical"
+          }`}
+        >
+          <span aria-hidden className="mr-1.5">
             {msg.ok ? "✓" : "⚠"}
           </span>
           {msg.message}
@@ -252,9 +256,10 @@ export function FixedCostAdmin({
       )}
 
       {candidates.length > 0 && (
-        <section className="mt-5 rounded-2xl border border-hairline bg-surface p-4 sm:p-5">
-          <h2 className="font-semibold">
-            <span aria-hidden className="mr-1 text-serious">
+        <section className="demo-card relative mt-5 overflow-hidden rounded-2xl border border-amber-300/60 p-5 sm:p-6 dark:border-amber-500/30">
+          <div aria-hidden className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500" />
+          <h2 className="font-bold text-ink">
+            <span aria-hidden className="mr-1.5 text-serious">
               ▲
             </span>
             매달 나가는데 고정비 목록에 없는 출금
@@ -262,37 +267,37 @@ export function FixedCostAdmin({
           <p className="mt-1 text-sm text-ink-2">
             최근 6개월 중 4개월 이상 같은 계좌에서 같은 이름으로 나간 출금입니다. 고정비로 등록하면 지급 예정과 급증 점검에 포함됩니다.
           </p>
-          <div className="mt-3 overflow-x-auto">
+          <div className="mt-3 overflow-x-auto rounded-xl border border-hairline">
             <table className="w-full min-w-[760px] text-sm">
-              <thead className="text-left text-xs text-ink-2">
+              <thead className="bg-surface-2 text-left text-xs text-ink-2">
                 <tr className="border-b border-hairline">
-                  <th className="py-2 pr-3 font-medium">통장 적요명</th>
-                  <th className="py-2 pr-3 font-medium">출금 계좌</th>
-                  <th className="py-2 pr-3 font-medium">현재 분류</th>
-                  <th className="py-2 pr-3 text-right font-medium">횟수</th>
-                  <th className="py-2 pr-3 text-right font-medium">최근 금액</th>
-                  <th className="py-2 pr-3 text-right font-medium">평균 (최소~최대)</th>
-                  <th className="py-2 pr-3 font-medium">주로 나간 날</th>
-                  {canEdit && <th className="py-2 font-medium" />}
+                  <th className="px-3 py-2.5 font-semibold">통장 적요명</th>
+                  <th className="py-2.5 pr-3 font-semibold">출금 계좌</th>
+                  <th className="py-2.5 pr-3 font-semibold">현재 분류</th>
+                  <th className="py-2.5 pr-3 text-right font-semibold">횟수</th>
+                  <th className="py-2.5 pr-3 text-right font-semibold">최근 금액</th>
+                  <th className="py-2.5 pr-3 text-right font-semibold">평균 (최소~최대)</th>
+                  <th className="py-2.5 pr-3 font-semibold">주로 나간 날</th>
+                  {canEdit && <th className="px-3 py-2.5 font-semibold" />}
                 </tr>
               </thead>
               <tbody>
                 {candidates.map((c) => (
-                  <tr key={`${c.account_id}:${c.counterparty}`} className="border-b border-hairline/60 last:border-0">
-                    <td className="py-2 pr-3 font-medium">{c.counterparty}</td>
-                    <td className="py-2 pr-3">{c.account_alias}</td>
-                    <td className="py-2 pr-3">{c.category_code ? (catName[c.category_code] ?? c.category_code) : <span className="text-ink-2">미분류</span>}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">
+                  <tr key={`${c.account_id}:${c.counterparty}`} className="border-b border-hairline/70 transition-colors hover:bg-surface-2/70 last:border-0">
+                    <td className="px-3 py-2.5 font-semibold text-ink">{c.counterparty}</td>
+                    <td className="py-2.5 pr-3">{c.account_alias}</td>
+                    <td className="py-2.5 pr-3">{c.category_code ? (catName[c.category_code] ?? c.category_code) : <span className="text-ink-2">미분류</span>}</td>
+                    <td className="py-2.5 pr-3 text-right tabular-nums">
                       {c.months}개월 {c.tx_count}건
                     </td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{won(c.last_amount)}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums text-ink-2">
+                    <td className="py-2.5 pr-3 text-right tabular-nums font-semibold">{won(c.last_amount)}</td>
+                    <td className="py-2.5 pr-3 text-right tabular-nums text-ink-2">
                       {won(c.avg_amount)} ({man(c.min_amount)}~{man(c.max_amount)})
                     </td>
-                    <td className="py-2 pr-3 tabular-nums">{dayText(c.usual_day >= 28 ? 31 : c.usual_day)}</td>
+                    <td className="py-2.5 pr-3 tabular-nums">{dayText(c.usual_day >= 28 ? 31 : c.usual_day)}</td>
                     {canEdit && (
-                      <td className="py-2 text-right">
-                        <button type="button" disabled={pending} onClick={() => fromCandidate(c)} className={`${sbtn} border-accent text-accent`}>
+                      <td className="px-3 py-2.5 text-right">
+                        <button type="button" disabled={pending} onClick={() => fromCandidate(c)} className={`${sbtn} border-indigo-300 bg-indigo-50/70 text-indigo-700 hover:bg-indigo-100 dark:border-indigo-500/40 dark:bg-indigo-950/40 dark:text-indigo-300`}>
                           고정비로 등록
                         </button>
                       </td>
@@ -307,17 +312,18 @@ export function FixedCostAdmin({
 
       {canEdit && !form && (
         <div className="mt-5">
-          <button type="button" onClick={() => open(blank())} className={`${btn} bg-accent font-medium text-white`}>
+          <button type="button" onClick={() => open(blank())} className={`${btn} btn-gradient text-white`}>
             + 새 고정비 등록
           </button>
         </div>
       )}
       {canEdit && form && (
-        <form ref={formRef} onSubmit={submit} className="mt-5 scroll-mt-4 rounded-2xl border border-accent/50 bg-surface p-4 sm:p-5">
-          <h2 className="font-semibold">{form.id ? "고정비 수정" : "새 고정비 등록"}</h2>
-          <div className="mt-3 grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+        <form ref={formRef} onSubmit={submit} className="demo-card relative mt-5 scroll-mt-20 overflow-hidden rounded-2xl border border-indigo-300/80 p-5 sm:p-6 dark:border-indigo-500/40">
+          <div aria-hidden className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 via-cyan-500 to-indigo-500" />
+          <h2 className="font-bold text-ink">{form.id ? "고정비 수정" : "새 고정비 등록"}</h2>
+          <div className="mt-4 grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
             <label className="flex flex-col gap-1 text-sm">
-              <span className="text-ink-2">지점</span>
+              <span className="text-xs font-medium text-ink-2">지점</span>
               <select
                 value={form.store_code}
                 onChange={(e) => {
@@ -335,7 +341,7 @@ export function FixedCostAdmin({
               </select>
             </label>
             <label className="flex flex-col gap-1 text-sm">
-              <span className="text-ink-2">출금 계좌</span>
+              <span className="text-xs font-medium text-ink-2">출금 계좌</span>
               <select value={form.account_id ?? ""} onChange={(e) => setForm({ ...form, account_id: Number(e.target.value) || null })} required className={field}>
                 {storeAccounts.map((a) => (
                   <option key={a.id} value={a.id}>
@@ -345,11 +351,11 @@ export function FixedCostAdmin({
               </select>
             </label>
             <label className="flex flex-col gap-1 text-sm">
-              <span className="text-ink-2">항목명</span>
+              <span className="text-xs font-medium text-ink-2">항목명</span>
               <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required maxLength={40} placeholder="예: 전단 광고" className={field} />
             </label>
             <label className="flex flex-col gap-1 text-sm">
-              <span className="text-ink-2">통장 적요명 (출금 때 통장에 찍히는 이름)</span>
+              <span className="text-xs font-medium text-ink-2">통장 적요명 (출금 때 통장에 찍히는 이름)</span>
               <input
                 value={form.counterparty}
                 onChange={(e) => setForm({ ...form, counterparty: e.target.value })}
@@ -366,13 +372,13 @@ export function FixedCostAdmin({
                 ))}
               </datalist>
               {dup ? (
-                <span className="text-xs text-critical">⚠ 같은 계좌·적요명으로 이미 등록됨: {dup.name}</span>
+                <span className="text-xs font-medium text-critical">⚠ 같은 계좌·적요명으로 이미 등록됨: {dup.name}</span>
               ) : (
                 <span className="text-xs text-ink-2">통장 내역의 거래처명과 글자 하나까지 똑같아야 지급 내역이 잡힙니다.</span>
               )}
             </label>
             <label className="flex flex-col gap-1 text-sm">
-              <span className="text-ink-2">계정</span>
+              <span className="text-xs font-medium text-ink-2">계정</span>
               <select value={form.category_code} onChange={(e) => setForm({ ...form, category_code: e.target.value })} required className={field}>
                 <option value="">고르세요</option>
                 {categories.map((c) => (
@@ -384,7 +390,7 @@ export function FixedCostAdmin({
               </select>
             </label>
             <div className="flex flex-col gap-1 text-sm">
-              <span className="text-ink-2">기준 금액 · 지급일</span>
+              <span className="text-xs font-medium text-ink-2">기준 금액 · 지급일</span>
               <div className="flex items-center gap-2">
                 <input
                   aria-label="기준 금액"
@@ -405,12 +411,12 @@ export function FixedCostAdmin({
                 </select>
               </div>
               <label className="mt-1 flex items-center gap-1.5 text-xs text-ink-2">
-                <input type="checkbox" checked={form.is_variable} onChange={(e) => setForm({ ...form, is_variable: e.target.checked })} />
+                <input type="checkbox" checked={form.is_variable} onChange={(e) => setForm({ ...form, is_variable: e.target.checked })} className="size-4 rounded accent-[var(--accent)]" />
                 달마다 금액이 달라짐 (공과금·관리비 등 — 기준 금액은 평균)
               </label>
             </div>
             <label className="flex flex-col gap-1 text-sm sm:col-span-2 lg:col-span-3">
-              <span className="text-ink-2">메모 (계약 기간·변경 사유 등, 선택)</span>
+              <span className="text-xs font-medium text-ink-2">메모 (계약 기간·변경 사유 등, 선택)</span>
               <input value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} maxLength={200} placeholder="예: 2027-03 계약 만료, 월 3% 인상 조건" className={field} />
             </label>
           </div>
@@ -430,7 +436,7 @@ export function FixedCostAdmin({
               </p>
             ) : (
               <label className="flex items-start gap-2">
-                <input type="checkbox" className="mt-0.5" checked={form.add_rule} onChange={(e) => setForm({ ...form, add_rule: e.target.checked })} />
+                <input type="checkbox" className="mt-0.5 size-4 rounded accent-[var(--accent)]" checked={form.add_rule} onChange={(e) => setForm({ ...form, add_rule: e.target.checked })} />
                 <span>
                   이 적요명으로 나간 출금을 <b>{catName[form.category_code] ?? "고른 계정"}</b>(으)로 자동 분류 (지금은 분류 규칙 없음)
                 </span>
@@ -438,33 +444,35 @@ export function FixedCostAdmin({
             )}
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            <button disabled={pending || !!dup} className={`${btn} bg-accent font-medium text-white`}>
+            <button disabled={pending || !!dup} className={`${btn} btn-gradient text-white`}>
               {pending ? "저장 중…" : form.id ? "수정 저장" : "등록"}
             </button>
-            <button type="button" disabled={pending} onClick={() => setForm(null)} className={`${btn} border border-hairline`}>
+            <button type="button" disabled={pending} onClick={() => setForm(null)} className={`${btn} border border-hairline bg-surface text-ink hover:bg-surface-2`}>
               취소
             </button>
           </div>
         </form>
       )}
 
-      <section className="mt-5 rounded-2xl border border-hairline bg-surface p-4 sm:p-5">
+      <section className="demo-card mt-5 rounded-2xl border border-hairline/90 p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="mr-auto font-semibold">고정비 목록</h2>
-          <div role="group" aria-label="지점" className="flex gap-1 rounded-lg border border-hairline p-0.5">
+          <h2 className="mr-auto font-bold text-ink">고정비 목록</h2>
+          <div role="group" aria-label="지점" className="flex gap-1 rounded-xl border border-hairline bg-surface-2 p-1">
             {[{ code: "", name: "전체" }, ...STORES].map((s) => (
               <button
                 key={s.code}
                 type="button"
                 aria-pressed={store === s.code}
                 onClick={() => setStore(s.code)}
-                className={`rounded-md px-2.5 py-1 text-xs ${store === s.code ? "bg-ink text-surface" : "text-ink-2 hover:text-ink"}`}
+                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-all ${
+                  store === s.code ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-xs" : "text-ink-2 hover:text-ink"
+                }`}
               >
                 {s.name}
               </button>
             ))}
           </div>
-          <div role="group" aria-label="사용 여부" className="flex gap-1 rounded-lg border border-hairline p-0.5">
+          <div role="group" aria-label="사용 여부" className="flex gap-1 rounded-xl border border-hairline bg-surface-2 p-1">
             {(
               [
                 ["active", `사용 중 ${active.length}`],
@@ -477,29 +485,31 @@ export function FixedCostAdmin({
                 type="button"
                 aria-pressed={show === v}
                 onClick={() => setShow(v)}
-                className={`rounded-md px-2.5 py-1 text-xs ${show === v ? "bg-ink text-surface" : "text-ink-2 hover:text-ink"}`}
+                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-all ${
+                  show === v ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-xs" : "text-ink-2 hover:text-ink"
+                }`}
               >
                 {l}
               </button>
             ))}
           </div>
         </div>
-        <div className="mt-3 overflow-x-auto">
+        <div className="mt-3 overflow-x-auto rounded-xl border border-hairline">
           <table className="w-full min-w-[1000px] text-sm">
-            <thead className="text-left text-xs text-ink-2">
+            <thead className="bg-surface-2 text-left text-xs text-ink-2">
               <tr className="border-b border-hairline">
-                <th className="py-2 pr-3 font-medium">지점 · 항목</th>
-                <th className="py-2 pr-3 font-medium">계정</th>
-                <th className="py-2 pr-3 font-medium">통장 적요명 · 출금 계좌</th>
-                <th className="py-2 pr-3 text-right font-medium">기준 금액</th>
-                <th className="py-2 pr-3 font-medium">지급일</th>
+                <th className="px-3 py-2.5 font-semibold">지점 · 항목</th>
+                <th className="py-2.5 pr-3 font-semibold">계정</th>
+                <th className="py-2.5 pr-3 font-semibold">통장 적요명 · 출금 계좌</th>
+                <th className="py-2.5 pr-3 text-right font-semibold">기준 금액</th>
+                <th className="py-2.5 pr-3 font-semibold">지급일</th>
                 {months3.map((m) => (
-                  <th key={m} className="py-2 pr-3 text-right font-medium">
+                  <th key={m} className="py-2.5 pr-3 text-right font-semibold">
                     {Number(m.slice(5))}월 지급
                   </th>
                 ))}
-                <th className="py-2 pr-3 font-medium">{Number(month.slice(5)) || ""}월 상태</th>
-                {canEdit && <th className="py-2 font-medium" />}
+                <th className="py-2.5 pr-3 font-semibold">{Number(month.slice(5)) || ""}월 상태</th>
+                {canEdit && <th className="px-3 py-2.5 font-semibold" />}
               </tr>
             </thead>
             <tbody>
@@ -508,83 +518,87 @@ export function FixedCostAdmin({
                 const spike = spikeOf(r);
                 const rule = ruleFor(r.counterparty);
                 return (
-                  <tr key={r.id} className={`border-b border-hairline/60 last:border-0 ${r.is_active ? "" : "text-ink-2"}`}>
-                    <td className="py-2 pr-3">
-                      <div className="font-medium">
+                  <tr key={r.id} className={`border-b border-hairline/70 transition-colors hover:bg-surface-2/70 last:border-0 ${r.is_active ? "" : "text-ink-2"}`}>
+                    <td className="px-3 py-2.5">
+                      <div className="font-semibold text-ink">
                         <span className="mr-1.5 text-xs font-normal text-ink-2">{STORE_NAME[r.store_code]}</span>
                         {r.name}
-                        {!r.is_active && <span className="ml-1.5 rounded bg-hairline px-1.5 py-0.5 text-[10px] font-normal">해지</span>}
+                        {!r.is_active && <span className="ml-1.5 rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-medium text-ink-2 ring-1 ring-hairline">해지</span>}
                       </div>
                       {r.note && <div className="text-xs text-ink-2">{r.note}</div>}
                     </td>
-                    <td className="py-2 pr-3">
-                      {catName[r.category_code] ?? r.category_code}
+                    <td className="py-2.5 pr-3">
+                      <span className="rounded-full bg-cyan-500/10 px-2.5 py-0.5 text-xs font-semibold text-cyan-700 dark:bg-cyan-400/15 dark:text-cyan-300">
+                        {catName[r.category_code] ?? r.category_code}
+                      </span>
                       {!rule && r.is_active && (
-                        <div className="text-xs text-ink-2">
-                          <span aria-hidden className="mr-0.5 text-serious">
+                        <div className="mt-1 text-xs text-amber-700 dark:text-amber-300">
+                          <span aria-hidden className="mr-0.5">
                             ▲
                           </span>
                           분류 규칙 없음
                         </div>
                       )}
                     </td>
-                    <td className="py-2 pr-3">
-                      {r.counterparty}
+                    <td className="py-2.5 pr-3">
+                      <span className="font-medium text-ink">{r.counterparty}</span>
                       <div className="text-xs text-ink-2">{acctName[r.account_id]}</div>
                     </td>
-                    <td className="py-2 pr-3 text-right tabular-nums">
+                    <td className="py-2.5 pr-3 text-right tabular-nums font-medium">
                       {won(r.amount)}
-                      {r.is_variable && <div className="text-xs text-ink-2">변동 (평균)</div>}
+                      {r.is_variable && <div className="text-xs font-normal text-ink-2">변동 (평균)</div>}
                     </td>
-                    <td className="py-2 pr-3 tabular-nums">매월 {dayText(r.pay_day)}</td>
+                    <td className="py-2.5 pr-3 tabular-nums text-xs">매월 {dayText(r.pay_day)}</td>
                     {months3.map((m) => {
                       const p = paidMap.get(`${r.id}:${m}`);
                       return (
-                        <td key={m} className="py-2 pr-3 text-right tabular-nums">
+                        <td key={m} className="py-2.5 pr-3 text-right tabular-nums">
                           {p ? won(p.amount) : <span className="text-ink-2">—</span>}
                           {p?.abnormal && (
-                            <div className="text-xs">
-                              <span aria-hidden className="text-serious">
-                                ▲
-                              </span>{" "}
-                              전년 {p.yoy}배
+                            <div className="text-xs font-semibold text-rose-600 dark:text-rose-400">
+                              <span aria-hidden>▲</span> 전년 {p.yoy}배
                             </div>
                           )}
                         </td>
                       );
                     })}
-                    <td className="py-2 pr-3 whitespace-nowrap">
-                      {s.kind === "paid" && <span>✓ {s.text}</span>}
+                    <td className="py-2.5 pr-3 whitespace-nowrap">
+                      {s.kind === "paid" && (
+                        <span className="inline-flex rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
+                          ✓ {s.text}
+                        </span>
+                      )}
                       {(() => {
-                        // 고정 금액 항목인데 최근 지급액이 기준 금액과 다르면 (인상·인하 반영 필요)
                         const last = [...months3].reverse().map((m) => paidMap.get(`${r.id}:${m}`)).find(Boolean);
                         if (!r.is_active || r.is_variable || !last || last.amount === r.amount) return null;
                         const pct = ((last.amount - r.amount) / r.amount) * 100;
                         return (
-                          <div className="text-xs text-ink-2">
+                          <div className="mt-0.5 text-xs text-ink-2">
                             기준과 {pct > 0 ? "+" : ""}
                             {pct.toFixed(1)}% · 기준 금액 수정?
                           </div>
                         );
                       })()}
-                      {s.kind === "due" && <span className="text-ink-2">{s.text}</span>}
+                      {s.kind === "due" && (
+                        <span className="inline-flex rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-medium text-ink-2 ring-1 ring-hairline">
+                          {s.text}
+                        </span>
+                      )}
                       {s.kind === "late" && (
-                        <span>
-                          <span aria-hidden className="text-serious">
-                            ▲
-                          </span>{" "}
+                        <span className="inline-flex rounded-full bg-rose-500/12 px-2.5 py-0.5 text-xs font-semibold text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">
+                          <span aria-hidden className="mr-1">▲</span>
                           {s.text}
                         </span>
                       )}
                       {s.kind === "off" && <span className="text-ink-2">—</span>}
-                      {spike && s.kind !== "off" && <div className="text-xs text-ink-2">급증 점검: 대사 업무</div>}
+                      {spike && s.kind !== "off" && <div className="mt-0.5 text-xs text-ink-2">급증 점검: 대사 업무</div>}
                     </td>
                     {canEdit && (
-                      <td className="py-2 text-right whitespace-nowrap">
+                      <td className="px-3 py-2.5 text-right whitespace-nowrap">
                         <button type="button" disabled={pending} onClick={() => edit(r)} className={sbtn}>
                           수정
                         </button>{" "}
-                        <button type="button" disabled={pending} onClick={() => toggle(r)} className={`${sbtn} ${r.is_active ? "text-critical" : ""}`}>
+                        <button type="button" disabled={pending} onClick={() => toggle(r)} className={`${sbtn} ${r.is_active ? "text-critical hover:border-rose-300 hover:text-critical" : "text-emerald-700 dark:text-emerald-300"}`}>
                           {r.is_active ? "해지" : "다시 사용"}
                         </button>
                       </td>
@@ -594,7 +608,7 @@ export function FixedCostAdmin({
               })}
               {list.length === 0 && (
                 <tr>
-                  <td colSpan={canEdit ? 10 : 9} className="py-6 text-center text-ink-2">
+                  <td colSpan={canEdit ? 10 : 9} className="py-8 text-center text-ink-2">
                     조건에 맞는 고정비가 없습니다.
                   </td>
                 </tr>
@@ -602,22 +616,24 @@ export function FixedCostAdmin({
             </tbody>
           </table>
         </div>
-        <p className="mt-2 text-xs text-ink-2">
+        <p className="mt-2.5 text-xs text-ink-2">
           월 지급액은 출금 계좌 + 통장 적요명이 같은 출금의 합계입니다. 지급일 3일 뒤까지는 주말·휴일 조정을 감안해 「예정」으로 둡니다.
         </p>
       </section>
 
-      <details className="mt-5 rounded-2xl border border-hairline bg-surface p-4 sm:p-5">
-        <summary className="cursor-pointer font-semibold">변경 이력 ({log.length})</summary>
+      <details className="demo-card mt-5 rounded-2xl border border-hairline/90 p-5 sm:p-6">
+        <summary className="cursor-pointer font-bold text-ink select-none hover:text-accent">변경 이력 ({log.length})</summary>
         {log.length === 0 ? (
           <p className="mt-2 text-sm text-ink-2">아직 기록이 없습니다.</p>
         ) : (
-          <ul className="mt-3 space-y-1.5 text-sm">
+          <ul className="mt-3 space-y-2 text-sm">
             {log.map((l) => (
-              <li key={l.id} className="flex flex-wrap gap-x-2">
-                <span className="tabular-nums text-ink-2">{l.at}</span>
-                <span className="font-medium">{l.item}</span>
-                <span>{ACTION_LABEL[l.action] ?? l.action}</span>
+              <li key={l.id} className="flex flex-wrap gap-x-2 rounded-xl border border-hairline bg-surface-2/60 px-3 py-2">
+                <span className="tabular-nums text-xs text-ink-2">{l.at}</span>
+                <span className="font-semibold text-ink">{l.item}</span>
+                <span className="rounded-full bg-indigo-500/10 px-2 py-0.5 text-xs font-semibold text-indigo-700 dark:bg-indigo-400/15 dark:text-indigo-300">
+                  {ACTION_LABEL[l.action] ?? l.action}
+                </span>
                 {l.action === "update" && <span className="text-ink-2">{diff(l.before, l.after, catName, acctName)}</span>}
                 {l.note && <span className="text-ink-2">· {l.note}</span>}
                 <span className="text-ink-2">· {l.by ?? "—"}</span>
@@ -670,11 +686,12 @@ function diff(
     .join(", ");
 }
 
-function Tile({ label, value, sub, warn }: { label: string; value: string; sub?: string; warn?: boolean }) {
+function Tile({ label, value, sub, warn, bar = "from-indigo-500 to-cyan-400" }: { label: string; value: string; sub?: string; warn?: boolean; bar?: string }) {
   return (
-    <div className="rounded-xl border border-hairline bg-surface p-3">
-      <p className="text-xs text-ink-2">{label}</p>
-      <p className="mt-1 text-lg font-semibold tabular-nums">
+    <div className="demo-card demo-card-hover relative overflow-hidden rounded-2xl border border-hairline/90 p-4">
+      <div aria-hidden className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${bar}`} />
+      <p className="text-xs font-medium text-ink-2">{label}</p>
+      <p className="mt-1.5 text-xl font-bold tracking-tight tabular-nums text-ink">
         {warn && (
           <span aria-hidden className="mr-1 text-sm text-serious">
             ▲
@@ -682,7 +699,7 @@ function Tile({ label, value, sub, warn }: { label: string; value: string; sub?:
         )}
         {value}
       </p>
-      {sub && <p className="mt-0.5 text-xs text-ink-2">{sub}</p>}
+      {sub && <p className="mt-1 text-xs text-ink-2">{sub}</p>}
     </div>
   );
 }

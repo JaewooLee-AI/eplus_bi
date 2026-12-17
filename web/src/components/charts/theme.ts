@@ -2,7 +2,10 @@
 
 import { useSyncExternalStore } from "react";
 
-/** dataviz 기준 팔레트: 라이트/다크 각각 선택된 값 (자동 반전 아님) */
+export const CHART_FONT =
+  '"Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, "Apple SD Gothic Neo", sans-serif';
+
+/** Stitch 디자인 시스템 기반 컬러풀 라이트/다크 팔레트 (지점 1~3 색은 globals.css 와 동기화) */
 export type ChartTokens = {
   dark: boolean;
   surface: string;
@@ -11,10 +14,10 @@ export type ChartTokens = {
   grid: string;
   axis: string;
   series: string[]; // 카테고리 슬롯 1~8 (고정 순서)
-  pos: string; // 증가 (발산 쌍: 파랑)
-  neg: string; // 감소 (발산 쌍: 빨강)
-  total: string; // 합계 막대 (중립)
-  seq: string[]; // 순차 파랑 100→700
+  pos: string; // 증가
+  neg: string; // 감소
+  total: string; // 합계 막대
+  seq: string[]; // 순차 컬러 100→700
   critical: string;
   warning: string;
 };
@@ -22,33 +25,33 @@ export type ChartTokens = {
 const LIGHT: ChartTokens = {
   dark: false,
   surface: "#ffffff",
-  ink: "#191919",
-  ink2: "#666666",
-  grid: "#e7e7e7",
-  axis: "#c2c2c2",
-  series: ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"],
-  pos: "#257de0",
-  neg: "#ec4647",
-  total: "#8f8f8f",
-  seq: ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"],
-  critical: "#dc3c3d",
-  warning: "#fbb315",
+  ink: "#0f172a",
+  ink2: "#5b6478",
+  grid: "#e2e8f4",
+  axis: "#cbd5e1",
+  series: ["#4f46e5", "#f97316", "#10b981", "#06b6d4", "#ec4899", "#8b5cf6", "#6366f1", "#f43f5e"],
+  pos: "#10b981",
+  neg: "#f43f5e",
+  total: "#64748b",
+  seq: ["#eef2ff", "#c7d2fe", "#7dd3fc", "#38bdf8", "#6366f1", "#4f46e5", "#312e81"],
+  critical: "#e11d48",
+  warning: "#f59e0b",
 };
 
 const DARK: ChartTokens = {
   dark: true,
-  surface: "#191919",
-  ink: "#efefef",
-  ink2: "#9c9c9c",
-  grid: "#303030",
-  axis: "#474747",
-  series: ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"],
-  pos: "#338ced",
-  neg: "#eb6263",
-  total: "#6f6f6f",
-  seq: ["#0e3d7e", "#0f4a96", "#1757ac", "#1b64be", "#2370cd", "#338ced", "#84b9f3"],
-  critical: "#dc3c3d",
-  warning: "#fbb315",
+  surface: "#121a2f",
+  ink: "#f1f5f9",
+  ink2: "#94a3b8",
+  grid: "#24304d",
+  axis: "#3b4b6e",
+  series: ["#818cf8", "#fb923c", "#34d399", "#22d3ee", "#f472b6", "#a78bfa", "#6366f1", "#fb7185"],
+  pos: "#34d399",
+  neg: "#fb7185",
+  total: "#94a3b8",
+  seq: ["#1e1b4b", "#312e81", "#3730a3", "#4f46e5", "#0284c7", "#38bdf8", "#a5f3fc"],
+  critical: "#fb7185",
+  warning: "#fbbf24",
 };
 
 const query = "(prefers-color-scheme: dark)";
@@ -72,26 +75,27 @@ export function baseAxis(t: ChartTokens) {
   return {
     axisLine: { lineStyle: { color: t.axis, width: 1 } },
     axisTick: { show: false },
-    axisLabel: { color: t.ink2, fontSize: 11 },
-    splitLine: { lineStyle: { color: t.grid, width: 1, type: "solid" as const } },
+    axisLabel: { color: t.ink2, fontSize: 11, fontFamily: CHART_FONT },
+    splitLine: { lineStyle: { color: t.grid, width: 1, type: "dashed" as const } },
   };
 }
 
 export function baseTooltip(t: ChartTokens) {
   return {
-    backgroundColor: t.surface,
+    backgroundColor: t.dark ? "rgba(18, 26, 47, 0.94)" : "rgba(255, 255, 255, 0.96)",
     borderColor: t.grid,
     borderWidth: 1,
-    textStyle: { color: t.ink, fontSize: 12 },
-    extraCssText: "border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.12);",
+    padding: [10, 14],
+    textStyle: { color: t.ink, fontSize: 12, fontFamily: CHART_FONT },
+    extraCssText: "border-radius:12px;box-shadow:0 12px 30px -6px rgba(79,70,229,0.18),0 4px 12px -2px rgba(15,23,42,0.08);backdrop-filter:blur(8px);",
   };
 }
 
 /** 툴팁 HTML 은 숫자·고정 문자열만 넣는다 (사용자 입력 없음) */
 export function tipRow(color: string, label: string, value: string) {
-  return `<div style="display:flex;align-items:center;gap:8px;justify-content:space-between;min-width:160px">
-    <span style="display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:${color}"></span>${label}</span>
-    <b>${value}</b></div>`;
+  return `<div style="display:flex;align-items:center;gap:10px;justify-content:space-between;min-width:168px;line-height:1.55">
+    <span style="display:flex;align-items:center;gap:6px;color:inherit"><span style="width:8px;height:8px;border-radius:50%;background:${color};flex-shrink:0"></span>${label}</span>
+    <b style="font-variant-numeric:tabular-nums">${value}</b></div>`;
 }
 
 /** 툴팁에 데이터 문자열(거래처·계좌명 등)을 넣을 때 HTML 이스케이프 */

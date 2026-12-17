@@ -22,7 +22,7 @@ export function UnclassifiedQueue({
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<Sort>("amount");
   const [dir, setDir] = useState<Dir>("all");
-  const [done, setDone] = useState<string[]>([]); // 이번 세션에 확정한 내역 (행은 목록에서 사라지므로 위에 남김)
+  const [done, setDone] = useState<string[]>([]);
 
   const shown = useMemo(() => {
     const k = q.trim().toLowerCase();
@@ -41,8 +41,8 @@ export function UnclassifiedQueue({
 
   if (groups.length === 0) {
     return (
-      <p className="rounded-xl border border-hairline p-4 text-sm text-ink-2">
-        <span aria-hidden className="text-good-text">✓</span> 미분류 거래가 없습니다.
+      <p className="rounded-xl border border-emerald-200/80 bg-emerald-50/60 p-4 text-sm font-medium text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-950/30 dark:text-emerald-300">
+        <span aria-hidden>✓</span> 미분류 거래가 없습니다.
       </p>
     );
   }
@@ -57,7 +57,7 @@ export function UnclassifiedQueue({
           onChange={(e) => setQ(e.target.value)}
           placeholder="거래처·적요 검색"
           aria-label="거래처·적요 검색"
-          className="h-9 w-48 rounded-md border border-hairline bg-surface px-3 text-ink"
+          className="h-9 w-52 rounded-lg border border-hairline bg-surface-2/80 px-3 text-sm text-ink outline-none transition-all focus:border-accent focus:bg-surface focus:ring-2 focus:ring-accent/15"
         />
         <Segmented
           label="방향"
@@ -79,13 +79,13 @@ export function UnclassifiedQueue({
             ["recent", "최근순"],
           ]}
         />
-        <span className="ml-auto text-xs text-ink-2">
+        <span className="tabular ml-auto rounded-full bg-surface-2 px-3 py-1 text-xs font-medium text-ink-2 ring-1 ring-hairline/80">
           거래처 {shown.length}/{groups.length}곳 · 전체 {total.toLocaleString("ko-KR")}건
         </span>
       </div>
 
       {done.length > 0 && (
-        <ul role="status" className="mb-3 space-y-1 rounded-xl border border-hairline bg-page p-3 text-xs text-good-text">
+        <ul role="status" className="mb-3 space-y-1 rounded-xl border border-emerald-200/80 bg-emerald-50/60 p-3 text-xs font-medium text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-950/30 dark:text-emerald-300">
           {done.map((m, i) => (
             <li key={i}>
               <span aria-hidden>✓ </span>
@@ -94,7 +94,7 @@ export function UnclassifiedQueue({
           ))}
         </ul>
       )}
-      <ul className="divide-y divide-hairline rounded-xl border border-hairline">
+      <ul className="divide-y divide-hairline overflow-hidden rounded-xl border border-hairline">
         {shown.map((g) => (
           <GroupRow
             key={g.counterparty}
@@ -121,14 +121,18 @@ function Segmented<T extends string>({
   options: [T, string][];
 }) {
   return (
-    <div role="group" aria-label={label} className="flex rounded-md border border-hairline p-0.5">
+    <div role="group" aria-label={label} className="flex rounded-xl border border-hairline bg-surface-2 p-1">
       {options.map(([v, l]) => (
         <button
           key={v}
           type="button"
           aria-pressed={value === v}
           onClick={() => onChange(v)}
-          className={`rounded px-2.5 py-1 text-xs ${value === v ? "bg-ink text-surface" : "text-ink-2 hover:text-ink"}`}
+          className={`rounded-lg px-3 py-1 text-xs font-medium transition-all ${
+            value === v
+              ? "bg-gradient-to-r from-indigo-600 to-violet-600 font-semibold text-white shadow-xs"
+              : "text-ink-2 hover:text-ink"
+          }`}
         >
           {l}
         </button>
@@ -161,7 +165,6 @@ function GroupRow({
   const [cat, setCat] = useState(g.suggested_category ?? "");
   const [vendor, setVendor] = useState(g.suggested_vendor_id ? String(g.suggested_vendor_id) : "");
 
-  // 거래 방향에 맞는 분류만 (입금 거래에 출금 계정 선택 방지)
   const options = categories.filter(
     (c) => g.direction === "any" || c.flow === "both" || c.flow === g.direction,
   );
@@ -170,42 +173,43 @@ function GroupRow({
   const catName = (code: string | null) => categories.find((c) => c.code === code)?.name ?? code;
 
   return (
-    <li className="p-3 sm:p-4">
+    <li className="p-3.5 transition-colors hover:bg-surface-2/60 sm:p-4">
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:items-start">
         {/* 거래 요약 */}
         <div className="min-w-0">
-          <div className="flex flex-wrap items-baseline gap-x-2">
-            <span className="font-medium text-ink">{g.counterparty}</span>
-            <span className="text-xs text-ink-2">
-              {g.store_codes.map((s) => STORE_NAME[s] ?? s).join("·")} · {g.sample_description}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-bold text-ink">{g.counterparty}</span>
+            <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-ink-2 ring-1 ring-hairline/80">
+              {g.store_codes.map((s) => STORE_NAME[s] ?? s).join("·")}
             </span>
+            <span className="text-xs text-ink-2">{g.sample_description}</span>
           </div>
-          <p className="tabular mt-0.5 text-sm text-ink">
-            {g.total_out > 0 && <span>출금 {krw(g.total_out)}</span>}
-            {g.total_out > 0 && g.total_in > 0 && " · "}
-            {g.total_in > 0 && <span>입금 {krw(g.total_in)}</span>}
-            <span className="text-ink-2">
+          <p className="tabular mt-1 text-sm font-semibold">
+            {g.total_out > 0 && <span className="text-rose-600 dark:text-rose-400">출금 {krw(g.total_out)}</span>}
+            {g.total_out > 0 && g.total_in > 0 && <span className="text-ink-2"> · </span>}
+            {g.total_in > 0 && <span className="text-emerald-600 dark:text-emerald-400">입금 {krw(g.total_in)}</span>}
+            <span className="font-normal text-ink-2">
               {" "}
               · {g.tx_count}건 · {g.first_date === g.last_date ? g.first_date : `${g.first_date} ~ ${g.last_date}`}
             </span>
           </p>
           {g.suggested_category && (
-            <p className="mt-1 text-xs text-ink-2">
-              추천: <b className="font-medium text-ink">{catName(g.suggested_category)}</b>
-              {g.suggest_source && ` (${SOURCE_LABEL[g.suggest_source]})`}
+            <p className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-indigo-500/10 px-2.5 py-0.5 text-xs font-medium text-indigo-700 dark:bg-indigo-400/15 dark:text-indigo-300">
+              추천: <b>{catName(g.suggested_category)}</b>
+              {g.suggest_source && <span className="opacity-80">({SOURCE_LABEL[g.suggest_source]})</span>}
             </p>
           )}
-          <details className="mt-1">
-            <summary className="cursor-pointer text-xs text-ink-2 select-none">거래 {g.txs.length}건 보기</summary>
-            <div className="mt-1 max-h-48 overflow-auto">
+          <details className="mt-1.5">
+            <summary className="cursor-pointer text-xs font-medium text-ink-2 select-none hover:text-accent">거래 {g.txs.length}건 보기</summary>
+            <div className="mt-2 max-h-48 overflow-auto rounded-lg border border-hairline">
               <table className="tabular w-full text-xs">
                 <tbody>
                   {g.txs.map((t) => (
-                    <tr key={t.id} className="border-b border-hairline/60">
-                      <td className="py-1 pr-2 whitespace-nowrap text-ink-2">{t.tx_datetime.slice(0, 16).replace("T", " ")}</td>
-                      <td className="py-1 pr-2 text-ink-2">{t.account_alias}</td>
-                      <td className="py-1 pr-2 text-ink-2">{t.description}</td>
-                      <td className="py-1 text-right whitespace-nowrap text-ink">
+                    <tr key={t.id} className="border-b border-hairline/60 last:border-0">
+                      <td className="px-2.5 py-1.5 whitespace-nowrap text-ink-2">{t.tx_datetime.slice(0, 16).replace("T", " ")}</td>
+                      <td className="px-2 py-1.5 text-ink-2">{t.account_alias}</td>
+                      <td className="px-2 py-1.5 text-ink-2">{t.description}</td>
+                      <td className="px-2.5 py-1.5 text-right font-semibold whitespace-nowrap text-ink">
                         {t.withdrawal > 0 ? `−${won(t.withdrawal)}` : `+${won(t.deposit)}`}
                       </td>
                     </tr>
@@ -228,7 +232,7 @@ function GroupRow({
               setVendor("");
             }}
             aria-label={`${g.counterparty} 분류`}
-            className="h-9 min-w-36 rounded-md border border-hairline bg-surface px-2 text-ink"
+            className="h-9 min-w-36 rounded-lg border border-hairline bg-surface px-2.5 text-sm text-ink outline-none focus:border-accent"
             required
           >
             <option value="">분류 선택</option>
@@ -244,7 +248,7 @@ function GroupRow({
               value={vendor}
               onChange={(e) => setVendor(e.target.value)}
               aria-label={`${g.counterparty} 매입처`}
-              className="h-9 min-w-36 rounded-md border border-hairline bg-surface px-2 text-ink"
+              className="h-9 min-w-36 rounded-lg border border-hairline bg-surface px-2.5 text-sm text-ink outline-none focus:border-accent"
               required
             >
               <option value="">매입처 선택</option>
@@ -255,19 +259,19 @@ function GroupRow({
               ))}
             </select>
           )}
-          <label className="flex items-center gap-1.5 text-xs text-ink-2">
-            <input type="checkbox" name="save_rule" defaultChecked className="size-4 accent-[var(--accent)]" />
+          <label className="flex items-center gap-1.5 text-xs font-medium text-ink-2">
+            <input type="checkbox" name="save_rule" defaultChecked className="size-4 rounded accent-[var(--accent)]" />
             규칙으로 저장
           </label>
           <button
             type="submit"
             disabled={pending || !cat}
-            className="h-9 rounded-md bg-accent px-4 text-sm font-medium text-white disabled:opacity-50"
+            className="btn-gradient h-9 rounded-lg px-4 text-sm font-semibold text-white disabled:opacity-50"
           >
             {pending ? "저장 중…" : `${g.tx_count}건 확정`}
           </button>
           {state.message && (
-            <p role="status" className={`w-full text-xs ${state.ok ? "text-good-text" : "text-critical"}`}>
+            <p role="status" className={`w-full text-xs font-medium ${state.ok ? "text-good-text" : "text-critical"}`}>
               <span aria-hidden>{state.ok ? "✓ " : "⚠ "}</span>
               {state.message}
             </p>

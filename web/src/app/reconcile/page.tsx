@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { getViewer } from "@/lib/viewer";
 import { withRetry } from "@/lib/dashboard-data";
 import { NoAccess, TopBar } from "@/components/ui/TopBar";
+import { IconReconcile } from "@/components/ui/Icons";
 import { ReconBoard, type AutoResolved, type LogRow, type ReconItem } from "@/components/reconcile/ReconBoard";
 
 export const metadata: Metadata = { title: "대사 업무 · E플러스마트 BI" };
@@ -11,7 +12,7 @@ export const metadata: Metadata = { title: "대사 업무 · E플러스마트 BI
 export default function ReconcilePage() {
   return (
     <main className="mx-auto max-w-7xl px-4 pt-4 pb-16 sm:px-6">
-      <Suspense fallback={<p className="mt-10 text-sm text-ink-2">대사 결과를 계산하는 중…</p>}>
+      <Suspense fallback={<p className="mt-10 text-center text-sm text-ink-2">대사 결과를 계산하는 중…</p>}>
         <Reconcile />
       </Suspense>
     </main>
@@ -36,7 +37,6 @@ async function Reconcile() {
   }
   const canEdit = profile.role === "owner" || profile.role === "finance";
 
-  // 처리 기록·이력·기준일은 예외 목록과 동시에 요청 (목록 계산을 기다리지 않음)
   const sidePromise = Promise.all([
     supabase.from("recon_items").select("*").order("updated_at", { ascending: false }).limit(2000),
     supabase.from("recon_item_log").select("*").order("at", { ascending: false }).limit(40),
@@ -76,8 +76,8 @@ async function Reconcile() {
     return (
       <>
         <TopBar active="/reconcile" name={profile.display_name} role={profile.role} asOf={null} />
-        <section className="mt-6 rounded-2xl border border-hairline bg-surface p-6">
-          <h1 className="text-lg font-semibold">대사 결과를 불러오지 못했습니다</h1>
+        <section className="demo-card mt-6 rounded-2xl border border-hairline p-6">
+          <h1 className="text-lg font-bold text-ink">대사 결과를 불러오지 못했습니다</h1>
           <p className="mt-2 text-sm text-ink-2">
             {loadError.includes("does not exist") || loadError.includes("schema cache")
               ? "대사 업무용 뷰가 아직 없습니다. supabase/migrations/20261216000013_reconcile_workflow.sql 을 SQL Editor 에서 실행하세요."
@@ -118,12 +118,17 @@ async function Reconcile() {
   return (
     <>
       <TopBar active="/reconcile" name={profile.display_name} role={profile.role} asOf={(asOfRes.data as string | null) ?? null} />
-      <section className="mt-5">
-        <h1 className="text-xl font-semibold">대사 업무</h1>
-        <p className="mt-1 text-sm text-ink-2">
-          업로드된 통장·POS·카드·세금계산서를 서로 맞춰 본 결과, 어긋난 건만 모았습니다. 확인한 건은 상태와 메모를 남기세요. 원인이 해소되면(예:
-          늦은 정산 도착) 목록에서 자동으로 빠집니다.
-        </p>
+      <section className="mt-5 flex items-start gap-3">
+        <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-sm">
+          <IconReconcile className="size-4" />
+        </span>
+        <div>
+          <h1 className="text-xl font-bold tracking-tight text-ink">대사 업무</h1>
+          <p className="mt-1 text-sm leading-relaxed text-ink-2">
+            업로드된 통장·POS·카드·세금계산서를 서로 맞춰 본 결과, 어긋난 건만 모았습니다. 확인한 건은 상태와 메모를 남기세요. 원인이 해소되면(예:
+            늦은 정산 도착) 목록에서 자동으로 빠집니다.
+          </p>
+        </div>
       </section>
       <ReconBoard items={items} autoResolved={autoResolved} log={log} canEdit={canEdit} />
     </>

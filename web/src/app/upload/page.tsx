@@ -3,6 +3,7 @@ import { io } from "next/cache";
 import { Suspense } from "react";
 import { getViewer } from "@/lib/viewer";
 import { NoAccess, TopBar } from "@/components/ui/TopBar";
+import { IconUpload } from "@/components/ui/Icons";
 import Link from "next/link";
 import { BankUpload, UploadHistory, type AccountOption, type BatchRow } from "@/components/upload/BankUpload";
 import { StoreFileUpload, type StoreOption } from "@/components/upload/StoreFileUpload";
@@ -14,7 +15,7 @@ type Tab = "bank" | "pos" | "card" | "tax";
 export default function UploadPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   return (
     <main className="mx-auto max-w-6xl px-4 pt-4 pb-16 sm:px-6">
-      <Suspense fallback={<p className="mt-10 text-sm text-ink-2">불러오는 중…</p>}>
+      <Suspense fallback={<p className="mt-10 text-center text-sm text-ink-2">불러오는 중…</p>}>
         <UploadView searchParams={searchParams} />
       </Suspense>
     </main>
@@ -73,8 +74,8 @@ async function UploadView({ searchParams }: { searchParams: Promise<{ tab?: stri
     return (
       <>
         <TopBar active="/upload" name={profile!.display_name} role={profile!.role} asOf={null} />
-        <section className="mt-6 rounded-2xl border border-hairline bg-surface p-6">
-          <h1 className="text-lg font-semibold">업로드 기능을 불러오지 못했습니다</h1>
+        <section className="demo-card mt-6 rounded-2xl border border-hairline p-6">
+          <h1 className="text-lg font-bold text-ink">업로드 기능을 불러오지 못했습니다</h1>
           <p className="mt-2 text-sm text-ink-2">
             {batchRes.error.message} — Supabase SQL Editor 에서 마이그레이션 009(bank_upload)·010(pos_upload)·011(card_upload)·012(tax_invoice_upload)을 실행했는지 확인하세요.
           </p>
@@ -83,7 +84,6 @@ async function UploadView({ searchParams }: { searchParams: Promise<{ tab?: stri
     );
   }
 
-  // 다음에 내려받을 기간 안내용: 계좌별 마지막 거래일 / 지점별 POS 마지막 날짜
   const lastByAcct = new Map<number, string>();
   const lastByStore = new Map<string, StoreOption["last"]>();
   const last = async (table: string, col: string, filterCol: string, val: string | number, orderCol = col) => {
@@ -161,15 +161,20 @@ async function UploadView({ searchParams }: { searchParams: Promise<{ tab?: stri
     <>
       <TopBar active="/upload" name={profile!.display_name} role={profile!.role} asOf={null} />
 
-      <section className="mt-5">
-        <h1 className="text-xl font-semibold">데이터 업로드</h1>
-        <p className="mt-1 text-sm text-ink-2">
-          파일을 올리면 검사 → 미리보기 → 확정 순서로 반영됩니다. 이미 들어 있는 내용은 자동으로 건너뛰므로 기간이 겹쳐도 되고,
-          잘못 올린 파일은 업로드 이력에서 되돌릴 수 있습니다.
-        </p>
+      <section className="mt-5 flex items-start gap-3">
+        <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500 to-indigo-600 text-white shadow-sm">
+          <IconUpload className="size-4" />
+        </span>
+        <div>
+          <h1 className="text-xl font-bold tracking-tight text-ink">데이터 업로드</h1>
+          <p className="mt-1 text-sm leading-relaxed text-ink-2">
+            파일을 올리면 검사 → 미리보기 → 확정 순서로 반영됩니다. 이미 들어 있는 내용은 자동으로 건너뛰므로 기간이 겹쳐도 되고,
+            잘못 올린 파일은 업로드 이력에서 되돌릴 수 있습니다.
+          </p>
+        </div>
       </section>
 
-      <nav aria-label="업로드 종류" className="mt-4 flex flex-wrap gap-1 text-sm">
+      <nav aria-label="업로드 종류" className="mt-5 inline-flex flex-wrap gap-1.5 rounded-2xl border border-hairline bg-surface p-1.5 text-sm shadow-xs">
         {(
           [
             ["bank", "은행 거래내역"],
@@ -182,7 +187,11 @@ async function UploadView({ searchParams }: { searchParams: Promise<{ tab?: stri
             key={k}
             href={k === "bank" ? "/upload" : `/upload?tab=${k}`}
             aria-current={tab === k ? "page" : undefined}
-            className={`rounded-md px-3 py-1.5 ${tab === k ? "bg-ink font-medium text-surface" : "text-ink-2 hover:text-ink"}`}
+            className={`rounded-xl px-4 py-1.5 text-xs font-semibold transition-all ${
+              tab === k
+                ? "bg-gradient-to-r from-indigo-600 via-violet-600 to-sky-500 text-white shadow-sm"
+                : "text-ink-2 hover:bg-surface-2 hover:text-ink"
+            }`}
           >
             {label}
           </Link>
@@ -190,36 +199,40 @@ async function UploadView({ searchParams }: { searchParams: Promise<{ tab?: stri
       </nav>
 
       {tab === "bank" ? (
-        <section className="mt-3 rounded-2xl border border-hairline bg-surface p-5">
-          <h2 className="text-base font-semibold">은행 거래내역 올리기</h2>
+        <section className="demo-card relative mt-4 overflow-hidden rounded-2xl border border-hairline/90 p-5 sm:p-6">
+          <div aria-hidden className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-400" />
+          <h2 className="text-base font-bold text-ink">은행 거래내역 올리기</h2>
           <p className="mt-1 text-xs text-ink-2">반영 후 거래 분류(ETL)가 자동으로 실행됩니다.</p>
           <BankUpload accounts={accounts} />
         </section>
       ) : tab === "pos" ? (
-        <section className="mt-3 rounded-2xl border border-hairline bg-surface p-5">
-          <h2 className="text-base font-semibold">POS 일별 매출 올리기</h2>
-          <p className="mt-1 text-xs text-ink-2">
-            지점별로 <b className="font-medium text-ink">결제수단별 일매출</b>과 <b className="font-medium text-ink">대분류별 일매출</b> 두 파일을
+        <section className="demo-card relative mt-4 overflow-hidden rounded-2xl border border-hairline/90 p-5 sm:p-6">
+          <div aria-hidden className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400" />
+          <h2 className="text-base font-bold text-ink">POS 일별 매출 올리기</h2>
+          <p className="mt-1 text-xs leading-relaxed text-ink-2">
+            지점별로 <b className="font-semibold text-ink">결제수단별 일매출</b>과 <b className="font-semibold text-ink">대분류별 일매출</b> 두 파일을
             올립니다. 파일 종류는 열 이름으로 자동 판별합니다. 같은 날짜가 다시 오면 값이 다를 때만 &lsquo;변경&rsquo;으로 덮어쓰고, 이전 값은
             되돌리기를 위해 보관합니다.
           </p>
           <StoreFileUpload stores={stores} mode="pos" />
         </section>
       ) : tab === "card" ? (
-        <section className="mt-3 rounded-2xl border border-hairline bg-surface p-5">
-          <h2 className="text-base font-semibold">카드 승인·정산 내역 올리기</h2>
-          <p className="mt-1 text-xs text-ink-2">
-            여신금융협회 카드매출조회(또는 VAN사)에서 지점(가맹점)별로 <b className="font-medium text-ink">승인내역</b>과{" "}
-            <b className="font-medium text-ink">입금(정산)내역</b>을 내려받아 올립니다. 파일 종류는 열 이름으로 자동 판별하고, 건별 파일은
+        <section className="demo-card relative mt-4 overflow-hidden rounded-2xl border border-hairline/90 p-5 sm:p-6">
+          <div aria-hidden className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-violet-500 via-purple-500 to-pink-400" />
+          <h2 className="text-base font-bold text-ink">카드 승인·정산 내역 올리기</h2>
+          <p className="mt-1 text-xs leading-relaxed text-ink-2">
+            여신금융협회 카드매출조회(또는 VAN사)에서 지점(가맹점)별로 <b className="font-semibold text-ink">승인내역</b>과{" "}
+            <b className="font-semibold text-ink">입금(정산)내역</b>을 내려받아 올립니다. 파일 종류는 열 이름으로 자동 판별하고, 건별 파일은
             승인일·카드사별로 합칩니다. 승인내역은 POS 카드매출과, 정산내역은 승인내역·계약 수수료율과 대조합니다.
           </p>
           <StoreFileUpload stores={stores} mode="card" />
         </section>
       ) : (
-        <section className="mt-3 rounded-2xl border border-hairline bg-surface p-5">
-          <h2 className="text-base font-semibold">세금계산서·계산서 올리기</h2>
-          <p className="mt-1 text-xs text-ink-2">
-            홈택스 <b className="font-medium text-ink">전자(세금)계산서 → 목록조회</b>에서 지점(종사업장)별로 매입 세금계산서와 매입 계산서(면세)를
+        <section className="demo-card relative mt-4 overflow-hidden rounded-2xl border border-hairline/90 p-5 sm:p-6">
+          <div aria-hidden className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-500 via-orange-500 to-rose-400" />
+          <h2 className="text-base font-bold text-ink">세금계산서·계산서 올리기</h2>
+          <p className="mt-1 text-xs leading-relaxed text-ink-2">
+            홈택스 <b className="font-semibold text-ink">전자(세금)계산서 → 목록조회</b>에서 지점(종사업장)별로 매입 세금계산서와 매입 계산서(면세)를
             각각 엑셀로 내려받아 올립니다. 매입·매출은 지점 사업자번호로, 거래처는 매입처 목록의 사업자번호로 자동 연결합니다. 국세청 승인번호가
             이미 있으면 건너뜁니다.
           </p>
@@ -227,8 +240,8 @@ async function UploadView({ searchParams }: { searchParams: Promise<{ tab?: stri
         </section>
       )}
 
-      <section className="mt-5 rounded-2xl border border-hairline bg-surface p-5">
-        <h2 className="text-base font-semibold">업로드 이력 (최근 50건)</h2>
+      <section className="demo-card mt-5 rounded-2xl border border-hairline/90 p-5 sm:p-6">
+        <h2 className="text-base font-bold text-ink">업로드 이력 (최근 50건)</h2>
         <UploadHistory batches={batches} />
       </section>
     </>

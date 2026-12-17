@@ -32,8 +32,8 @@ const ACTIONS: Record<
 };
 
 const field =
-  "h-10 rounded-md border border-hairline bg-surface px-2.5 text-sm text-ink outline-none focus:border-accent disabled:opacity-50";
-const btn = "h-10 rounded-md px-4 text-sm whitespace-nowrap disabled:opacity-50";
+  "h-10 rounded-xl border border-hairline bg-surface-2/80 px-3 text-sm text-ink outline-none transition-all focus:border-accent focus:bg-surface focus:ring-2 focus:ring-accent/15 disabled:opacity-50";
+const btn = "h-10 rounded-xl px-4 text-sm font-semibold whitespace-nowrap transition-all disabled:opacity-50";
 const n = (v: number) => v.toLocaleString("ko-KR");
 
 export function StoreFileUpload({ stores, mode }: { stores: StoreOption[]; mode: UploadMode }) {
@@ -62,9 +62,9 @@ export function StoreFileUpload({ stores, mode }: { stores: StoreOption[]; mode:
   };
 
   return (
-    <div className="mt-3">
+    <div className="mt-4">
       <div className="grid gap-3 sm:grid-cols-[1fr_1.6fr_auto] sm:items-end">
-        <label className="flex flex-col gap-1 text-xs text-ink-2">
+        <label className="flex flex-col gap-1.5 text-xs font-medium text-ink-2">
           지점
           <select
             value={storeCode}
@@ -83,7 +83,7 @@ export function StoreFileUpload({ stores, mode }: { stores: StoreOption[]; mode:
             ))}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-xs text-ink-2">
+        <label className="flex flex-col gap-1.5 text-xs font-medium text-ink-2">
           {act.fileLabel} (.xlsx · .xls · .csv, 최대 10MB)
           <input
             ref={fileRef}
@@ -94,7 +94,7 @@ export function StoreFileUpload({ stores, mode }: { stores: StoreOption[]; mode:
               setFile(e.target.files?.[0] ?? null);
               reset();
             }}
-            className="h-10 rounded-md border border-hairline bg-surface px-2 py-1.5 text-sm text-ink file:mr-3 file:rounded file:border-0 file:bg-page file:px-2.5 file:py-1 file:text-sm file:text-ink"
+            className="h-10 rounded-xl border border-hairline bg-surface-2/80 px-2.5 py-1.5 text-sm text-ink file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-500/12 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-indigo-700 dark:file:bg-indigo-400/20 dark:file:text-indigo-300"
           />
         </label>
         <button
@@ -109,18 +109,18 @@ export function StoreFileUpload({ stores, mode }: { stores: StoreOption[]; mode:
             })
           }
           disabled={pending || !storeCode || !file}
-          className={`${btn} border border-hairline bg-surface text-ink`}
+          className={`${btn} border border-hairline bg-surface text-ink hover:border-accent/50 hover:text-accent`}
         >
           {stage === "preview" ? "검사 중…" : "검사·미리보기"}
         </button>
       </div>
       {store && (
-        <p className="mt-2 text-xs text-ink-2">
+        <p className="mt-2.5 text-xs text-ink-2">
           {store.name} 마지막 날짜 —{" "}
           {store.last.map((l, i) => (
             <span key={l.label}>
               {i > 0 && " · "}
-              {l.label} <span className="tabular-nums text-ink">{l.date ?? "없음"}</span>
+              {l.label} <span className="tabular-nums font-semibold text-ink">{l.date ?? "없음"}</span>
             </span>
           ))}
           . {act.hint}
@@ -128,24 +128,34 @@ export function StoreFileUpload({ stores, mode }: { stores: StoreOption[]; mode:
       )}
 
       {error && (
-        <p role="alert" className="mt-4 text-sm text-critical">
-          <span aria-hidden className="mr-1">⚠</span>
+        <p role="alert" className="mt-4 rounded-xl bg-rose-500/10 px-4 py-2.5 text-sm font-medium text-critical">
+          <span aria-hidden className="mr-1.5">⚠</span>
           {error}
         </p>
       )}
       {result && (
-        <p role={result.ok ? "status" : "alert"} className={`mt-4 rounded-lg border border-hairline bg-page px-4 py-3 text-sm ${result.ok ? "text-ink" : "text-critical"}`}>
-          <span aria-hidden className="mr-1">{result.ok ? "✓" : "⚠"}</span>
+        <p
+          role={result.ok ? "status" : "alert"}
+          className={`mt-4 rounded-xl border px-4 py-3 text-sm font-semibold ${
+            result.ok
+              ? "border-emerald-200/80 bg-emerald-50/60 text-emerald-800 dark:border-emerald-500/25 dark:bg-emerald-950/30 dark:text-emerald-200"
+              : "border-rose-200/80 bg-rose-50/60 text-critical dark:border-rose-500/25 dark:bg-rose-950/30"
+          }`}
+        >
+          <span aria-hidden className="mr-1.5">{result.ok ? "✓" : "⚠"}</span>
           {result.message}
         </p>
       )}
 
       {preview && (
-        <div className="mt-5 border-t border-hairline pt-4">
-          <h3 className="text-sm font-semibold">
-            검사 결과 — {preview.fileName} <span className="ml-1 rounded bg-page px-1.5 py-0.5 text-xs font-normal text-ink">{preview.kindLabel}</span>
+        <div className="mt-5 border-t border-hairline pt-5">
+          <h3 className="text-sm font-bold text-ink">
+            검사 결과 — {preview.fileName}{" "}
+            <span className="ml-1.5 rounded-full bg-indigo-500/10 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 dark:bg-indigo-400/15 dark:text-indigo-300">
+              {preview.kindLabel}
+            </span>
           </h3>
-          <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
+          <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
             <Stat k="지점" v={preview.storeName} />
             <Stat k="기간" v={preview.from ? `${preview.from} ~ ${preview.to}` : "—"} />
             <Stat k={preview.unitLabel} v={`${n(preview.total)}건`} />
@@ -168,61 +178,65 @@ export function StoreFileUpload({ stores, mode }: { stores: StoreOption[]; mode:
 
           {preview.changes.length > 0 && (
             <div className="mt-4">
-              <p className="mb-1 text-xs text-ink-2">
+              <p className="mb-1.5 text-xs font-medium text-ink-2">
                 바뀌는 값 {preview.updCount > preview.changes.length ? `(앞 ${preview.changes.length}건 / 전체 ${n(preview.updCount)}건)` : ""} —{" "}
                 {preview.changeBasis} 기준
               </p>
-              <table className="w-full max-w-xl text-sm">
-                <thead className="text-left text-xs text-ink-2">
-                  <tr className="border-b border-hairline">
-                    <th className="py-1.5 pr-3 font-medium">항목</th>
-                    <th className="py-1.5 pr-3 text-right font-medium">기존</th>
-                    <th className="py-1.5 pr-3 text-right font-medium">새 값</th>
-                    <th className="py-1.5 text-right font-medium">차이</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {preview.changes.map((c) => (
-                    <tr key={c.key} className="border-b border-hairline last:border-0">
-                      <td className="py-1.5 pr-3 tabular-nums">{c.key}</td>
-                      <td className="py-1.5 pr-3 text-right tabular-nums text-ink-2">{n(c.before)}</td>
-                      <td className="py-1.5 pr-3 text-right tabular-nums">{n(c.after)}</td>
-                      <td className="py-1.5 text-right tabular-nums">
-                        {c.after - c.before > 0 ? "+" : ""}
-                        {n(c.after - c.before)}
-                      </td>
+              <div className="max-w-xl overflow-x-auto rounded-xl border border-hairline">
+                <table className="w-full text-sm">
+                  <thead className="bg-surface-2 text-left text-xs text-ink-2">
+                    <tr className="border-b border-hairline">
+                      <th className="px-3 py-2 font-semibold">항목</th>
+                      <th className="py-2 pr-3 text-right font-semibold">기존</th>
+                      <th className="py-2 pr-3 text-right font-semibold">새 값</th>
+                      <th className="px-3 py-2 text-right font-semibold">차이</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {preview.changes.map((c) => (
+                      <tr key={c.key} className="border-b border-hairline/70 last:border-0">
+                        <td className="px-3 py-2 tabular-nums">{c.key}</td>
+                        <td className="py-2 pr-3 text-right tabular-nums text-ink-2">{n(c.before)}</td>
+                        <td className="py-2 pr-3 text-right tabular-nums font-medium">{n(c.after)}</td>
+                        <td className={`px-3 py-2 text-right tabular-nums font-semibold ${c.after - c.before >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+                          {c.after - c.before > 0 ? "+" : ""}
+                          {n(c.after - c.before)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
 
           {preview.sample.length > 0 && (
             <div className="mt-4 overflow-x-auto">
-              <p className="mb-1 text-xs text-ink-2">파일 내용 {preview.total > preview.sample.length ? `(앞 5건 · 뒤 5건 / 전체 ${n(preview.total)}건)` : ""}</p>
-              <table className="w-full min-w-[640px] text-sm">
-                <thead className="text-left text-xs text-ink-2">
-                  <tr className="border-b border-hairline">
-                    {preview.sampleHead.map((h, i) => (
-                      <th key={h} className={`py-1.5 pr-3 font-medium ${preview.sampleAlign[i] === "r" ? "text-right" : ""}`}>
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {preview.sample.map((r, ri) => (
-                    <tr key={ri} className="border-b border-hairline last:border-0">
-                      {r.map((c, i) => (
-                        <td key={i} className={`py-1.5 pr-3 tabular-nums ${i === 0 ? "text-ink-2" : ""} ${preview.sampleAlign[i] === "r" ? "text-right" : ""}`}>
-                          {c}
-                        </td>
+              <p className="mb-1.5 text-xs font-medium text-ink-2">파일 내용 {preview.total > preview.sample.length ? `(앞 5건 · 뒤 5건 / 전체 ${n(preview.total)}건)` : ""}</p>
+              <div className="overflow-x-auto rounded-xl border border-hairline">
+                <table className="w-full min-w-[640px] text-sm">
+                  <thead className="bg-surface-2 text-left text-xs text-ink-2">
+                    <tr className="border-b border-hairline">
+                      {preview.sampleHead.map((h, i) => (
+                        <th key={h} className={`px-3 py-2 font-semibold ${preview.sampleAlign[i] === "r" ? "text-right" : ""}`}>
+                          {h}
+                        </th>
                       ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {preview.sample.map((r, ri) => (
+                      <tr key={ri} className="border-b border-hairline/70 last:border-0">
+                        {r.map((c, i) => (
+                          <td key={i} className={`px-3 py-2 tabular-nums ${i === 0 ? "text-ink-2" : "text-ink"} ${preview.sampleAlign[i] === "r" ? "text-right" : ""}`}>
+                            {c}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
 
@@ -243,7 +257,7 @@ export function StoreFileUpload({ stores, mode }: { stores: StoreOption[]; mode:
                 })
               }
               disabled={!preview.ok || pending}
-              className={`${btn} bg-accent font-medium text-white`}
+              className={`${btn} btn-gradient text-white`}
             >
               {stage === "commit" ? "반영 중…" : `${n(preview.newCount + preview.updCount)}건 반영하기`}
             </button>
@@ -257,9 +271,9 @@ export function StoreFileUpload({ stores, mode }: { stores: StoreOption[]; mode:
 
 function Stat({ k, v, strong }: { k: string; v: string; strong?: boolean }) {
   return (
-    <div>
-      <dt className="text-xs text-ink-2">{k}</dt>
-      <dd className={`tabular-nums text-ink ${strong ? "font-semibold" : ""}`}>{v}</dd>
+    <div className="rounded-xl border border-hairline bg-surface-2/70 px-3 py-2">
+      <dt className="text-[11px] font-medium text-ink-2">{k}</dt>
+      <dd className={`mt-0.5 tabular-nums ${strong ? "font-bold text-indigo-600 dark:text-indigo-300" : "font-medium text-ink"}`}>{v}</dd>
     </div>
   );
 }
@@ -267,11 +281,11 @@ function Stat({ k, v, strong }: { k: string; v: string; strong?: boolean }) {
 function Issues({ title, items, critical }: { title: string; items: { line: number | null; message: string }[]; critical?: boolean }) {
   return (
     <div className="mt-4">
-      <p className={`text-sm font-medium ${critical ? "text-critical" : "text-ink"}`}>
+      <p className={`text-sm font-semibold ${critical ? "text-critical" : "text-amber-700 dark:text-amber-300"}`}>
         <span aria-hidden className="mr-1">{critical ? "⚠" : "△"}</span>
         {title}
       </p>
-      <ul className="mt-1 max-h-48 overflow-y-auto rounded-md border border-hairline bg-page px-3 py-2 text-sm">
+      <ul className="mt-1.5 max-h-48 overflow-y-auto rounded-xl border border-hairline bg-surface-2 px-3.5 py-2.5 text-sm">
         {items.map((e, i) => (
           <li key={i} className="py-0.5">
             {e.line != null && <span className="mr-2 tabular-nums text-ink-2">{e.line}행</span>}

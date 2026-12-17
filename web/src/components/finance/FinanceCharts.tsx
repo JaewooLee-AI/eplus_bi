@@ -2,26 +2,33 @@
 
 import { useMemo, useState } from "react";
 import { EChart, type EChartOption } from "@/components/charts/EChart";
-import { baseAxis, baseTooltip, esc, tipRow, useChartTokens } from "@/components/charts/theme";
+import { CHART_FONT, baseAxis, baseTooltip, esc, tipRow, useChartTokens } from "@/components/charts/theme";
 import { axisKrw, krw, mmdd, pct, signedPct, ym } from "@/lib/format";
 import { STORES, STORE_NAME } from "@/lib/stores";
 
 /* ------------------------------------------------------------------ 공통: 지점 선택 */
 export function StorePicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
-    <div role="group" aria-label="지점 선택" className="flex rounded-md border border-hairline p-0.5 text-xs">
-      {STORES.map((s) => (
-        <button
-          key={s.code}
-          type="button"
-          aria-pressed={value === s.code}
-          onClick={() => onChange(s.code)}
-          className={`flex items-center gap-1.5 rounded px-2.5 py-1 ${value === s.code ? "bg-ink text-surface" : "text-ink-2 hover:text-ink"}`}
-        >
-          <span aria-hidden className="size-2 rounded-full" style={{ background: `var(--series-${s.slot + 1})` }} />
-          {s.name}
-        </button>
-      ))}
+    <div role="group" aria-label="지점 선택" className="inline-flex rounded-xl border border-hairline bg-surface-2 p-1 text-xs">
+      {STORES.map((s) => {
+        const active = value === s.code;
+        return (
+          <button
+            key={s.code}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onChange(s.code)}
+            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition-all ${
+              active
+                ? "bg-surface text-ink shadow-xs ring-1 ring-hairline"
+                : "text-ink-2 hover:text-ink"
+            }`}
+          >
+            <span aria-hidden className="size-2 rounded-full" style={{ background: `var(--series-${s.slot + 1})` }} />
+            {s.name}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -40,7 +47,6 @@ export type FeeRateRow = {
 export function CardFeeChart({ rows, period }: { rows: FeeRateRow[]; period: string }) {
   const t = useChartTokens();
   const [store, setStore] = useState<string>(() => {
-    // 계약 초과가 있는 지점을 먼저 보여 줌
     const hit = rows.find((r) => r.fee_excess > 0);
     return hit?.store_code ?? "PN";
   });
@@ -49,32 +55,34 @@ export function CardFeeChart({ rows, period }: { rows: FeeRateRow[]; period: str
     .sort((a, b) => (b.actual_rate ?? 0) - (a.actual_rate ?? 0));
 
   const option = useMemo<EChartOption>(() => {
-    const bar = t.series[6];
+    const bar = t.series[5];
+    const barEnd = t.series[3];
     return {
-      animation: false,
-      grid: { left: 8, right: 120, top: 28, bottom: 8, containLabel: true },
+      animation: true,
+      animationDuration: 400,
+      grid: { left: 8, right: 124, top: 30, bottom: 8, containLabel: true },
       legend: {
         top: 0,
         left: 0,
         itemWidth: 12,
         itemHeight: 8,
-        textStyle: { color: t.ink2, fontSize: 11 },
+        textStyle: { color: t.ink2, fontSize: 11, fontFamily: CHART_FONT },
         data: ["실제 수수료율", "계약 수수료율"],
       },
       tooltip: {
         ...baseTooltip(t),
         trigger: "axis",
-        axisPointer: { type: "shadow", shadowStyle: { color: t.grid, opacity: 0.4 } },
+        axisPointer: { type: "shadow", shadowStyle: { color: t.grid, opacity: 0.35 } },
         formatter: (ps: { dataIndex: number }[]) => {
           const r = data[ps[0].dataIndex];
           const diff = (r.actual_rate ?? 0) - r.contract_rate;
           return (
-            `<div style="margin-bottom:4px;color:${t.ink2}">${esc(r.card_company_name)} · ${period}</div>` +
+            `<div style="margin-bottom:4px;font-weight:600;color:${t.ink2}">${esc(r.card_company_name)} · ${period}</div>` +
             tipRow(bar, "실제", pct(r.actual_rate, 2)) +
             tipRow(t.ink, "계약", pct(r.contract_rate, 2)) +
             tipRow("transparent", "차이", (diff >= 0 ? "+" : "−") + Math.abs(diff * 100).toFixed(2) + "%p") +
             tipRow("transparent", "정산 매출", krw(r.settled_sales)) +
-            (r.fee_excess > 0 ? tipRow("transparent", "초과 수수료", krw(r.fee_excess)) : "")
+            (r.fee_excess > 0 ? tipRow(t.critical, "초과 수수료", krw(r.fee_excess)) : "")
           );
         },
       },
@@ -83,7 +91,7 @@ export function CardFeeChart({ rows, period }: { rows: FeeRateRow[]; period: str
         min: 0,
         ...baseAxis(t),
         axisLine: { show: false },
-        axisLabel: { color: t.ink2, fontSize: 11, formatter: (v: number) => (v * 100).toFixed(1) + "%" },
+        axisLabel: { color: t.ink2, fontSize: 11, fontFamily: CHART_FONT, formatter: (v: number) => (v * 100).toFixed(1) + "%" },
       },
       yAxis: {
         type: "category",
@@ -91,20 +99,50 @@ export function CardFeeChart({ rows, period }: { rows: FeeRateRow[]; period: str
         data: data.map((r) => r.card_company_name),
         ...baseAxis(t),
         splitLine: { show: false },
-        axisLabel: { color: t.ink, fontSize: 12 },
+        axisLabel: { color: t.ink, fontSize: 12, fontWeight: 500, fontFamily: CHART_FONT },
       },
       series: [
         {
           name: "실제 수수료율",
           type: "bar",
           barWidth: 14,
-          itemStyle: { color: bar, borderRadius: [0, 4, 4, 0] },
-          data: data.map((r) => r.actual_rate),
+          data: data.map((r) => ({
+            value: r.actual_rate,
+            itemStyle: {
+              borderRadius: [0, 7, 7, 0],
+              color:
+                r.fee_excess > 0
+                  ? {
+                      type: "linear",
+                      x: 0,
+                      y: 0,
+                      x2: 1,
+                      y2: 0,
+                      colorStops: [
+                        { offset: 0, color: t.series[4] },
+                        { offset: 1, color: t.critical },
+                      ],
+                    }
+                  : {
+                      type: "linear",
+                      x: 0,
+                      y: 0,
+                      x2: 1,
+                      y2: 0,
+                      colorStops: [
+                        { offset: 0, color: bar },
+                        { offset: 1, color: barEnd },
+                      ],
+                    },
+            },
+          })),
           label: {
             show: true,
             position: "right",
             color: t.ink,
             fontSize: 11,
+            fontWeight: 600,
+            fontFamily: CHART_FONT,
             formatter: (p: { dataIndex: number }) => {
               const r = data[p.dataIndex];
               const over = r.fee_excess > 0;
@@ -127,7 +165,7 @@ export function CardFeeChart({ rows, period }: { rows: FeeRateRow[]; period: str
 
   return (
     <div>
-      <div className="mb-2 flex flex-wrap items-center gap-2">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
         <StorePicker value={store} onChange={setStore} />
       </div>
       <EChart option={option} height={Math.max(220, data.length * 34 + 50)} label={`${STORE_NAME[store]} 카드사별 실제 수수료율과 계약 수수료율`} />
@@ -154,14 +192,14 @@ export function ReceiptDiffCharts({ rows }: { rows: ReceiptPoint[] }) {
 
   return (
     <div>
-      <div className="mb-2 flex flex-wrap items-center gap-3">
+      <div className="mb-3 flex flex-wrap items-center gap-3">
         <StorePicker value={store} onChange={setStore} />
-        <span className="flex items-center gap-3 text-xs text-ink-2">
-          <span className="flex items-center gap-1">
-            <span aria-hidden className="size-2 rounded-sm" style={{ background: t.pos }} /> 더 들어옴
+        <span className="inline-flex flex-wrap items-center gap-3 rounded-full bg-surface-2 px-3 py-1 text-xs font-medium text-ink-2 ring-1 ring-hairline/80">
+          <span className="flex items-center gap-1.5">
+            <span aria-hidden className="size-2 rounded-full" style={{ background: t.pos }} /> 더 들어옴
           </span>
-          <span className="flex items-center gap-1">
-            <span aria-hidden className="size-2 rounded-sm" style={{ background: t.neg }} /> 덜 들어옴
+          <span className="flex items-center gap-1.5">
+            <span aria-hidden className="size-2 rounded-full" style={{ background: t.neg }} /> 덜 들어옴
           </span>
           <span>점선 = 허용 ±5%</span>
         </span>
@@ -181,21 +219,22 @@ function ReceiptMini({ title, data }: { title: string; data: ReceiptPoint[] }) {
     const maxAbs = Math.max(0.1, ...data.map((d) => Math.abs(d.rate ?? 0)));
     const lim = Math.ceil(maxAbs * 20) / 20; // 5% 단위
     return {
-      animation: false,
+      animation: true,
+      animationDuration: 380,
       grid: { left: 4, right: 8, top: 8, bottom: 4, containLabel: true },
       tooltip: {
         ...baseTooltip(t),
         trigger: "axis",
-        axisPointer: { type: "shadow", shadowStyle: { color: t.grid, opacity: 0.4 } },
+        axisPointer: { type: "shadow", shadowStyle: { color: t.grid, opacity: 0.35 } },
         formatter: (ps: { dataIndex: number }[]) => {
           const d = data[ps[0].dataIndex];
           const out = Math.abs(d.rate ?? 0) > TOL;
           return (
-            `<div style="margin-bottom:4px;color:${t.ink2}">${title} · ${d.week_start} 주</div>` +
+            `<div style="margin-bottom:4px;font-weight:600;color:${t.ink2}">${title} · ${d.week_start} 주</div>` +
             tipRow("transparent", "예상 입금", krw(d.expected)) +
             tipRow("transparent", "실입금", krw(d.actual)) +
-            tipRow((d.diff >= 0 ? t.pos : t.neg), "차이", `${d.diff >= 0 ? "+" : "−"}${krw(Math.abs(d.diff))} (${signedPct(d.rate)})`) +
-            (out ? `<div style="margin-top:4px;color:${t.critical}">▲ 허용 범위 초과</div>` : "")
+            tipRow(d.diff >= 0 ? t.pos : t.neg, "차이", `${d.diff >= 0 ? "+" : "−"}${krw(Math.abs(d.diff))} (${signedPct(d.rate)})`) +
+            (out ? `<div style="margin-top:4px;font-weight:600;color:${t.critical}">▲ 허용 범위 초과</div>` : "")
           );
         },
       },
@@ -203,7 +242,7 @@ function ReceiptMini({ title, data }: { title: string; data: ReceiptPoint[] }) {
         type: "category",
         data: data.map((d) => mmdd(d.week_start)),
         ...baseAxis(t),
-        axisLabel: { color: t.ink2, fontSize: 10, interval: Math.ceil(data.length / 5) - 1 },
+        axisLabel: { color: t.ink2, fontSize: 10, fontFamily: CHART_FONT, interval: Math.ceil(data.length / 5) - 1 },
       },
       yAxis: {
         type: "value",
@@ -212,7 +251,7 @@ function ReceiptMini({ title, data }: { title: string; data: ReceiptPoint[] }) {
         interval: lim / 2,
         ...baseAxis(t),
         axisLine: { show: false },
-        axisLabel: { color: t.ink2, fontSize: 10, formatter: (v: number) => Math.round(v * 100) + "%" },
+        axisLabel: { color: t.ink2, fontSize: 10, fontFamily: CHART_FONT, formatter: (v: number) => Math.round(v * 100) + "%" },
       },
       series: [
         {
@@ -222,7 +261,7 @@ function ReceiptMini({ title, data }: { title: string; data: ReceiptPoint[] }) {
             value: d.rate ?? 0,
             itemStyle: {
               color: (d.rate ?? 0) >= 0 ? t.pos : t.neg,
-              borderRadius: (d.rate ?? 0) >= 0 ? [3, 3, 0, 0] : [0, 0, 3, 3],
+              borderRadius: (d.rate ?? 0) >= 0 ? [4, 4, 0, 0] : [0, 0, 4, 4],
             },
           })),
           markLine: {
@@ -239,10 +278,16 @@ function ReceiptMini({ title, data }: { title: string; data: ReceiptPoint[] }) {
   const flagged = data.filter((d) => Math.abs(d.rate ?? 0) > TOL).length;
 
   return (
-    <div className="rounded-xl border border-hairline p-3">
-      <div className="flex items-baseline justify-between">
-        <h3 className="text-sm font-medium text-ink">{title}</h3>
-        <span className={`text-xs ${flagged ? "text-critical" : "text-ink-2"}`}>
+    <div className="rounded-xl border border-hairline bg-surface-2/60 p-3.5 transition-colors hover:bg-surface-2">
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold text-ink">{title}</h3>
+        <span
+          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+            flagged
+              ? "bg-rose-500/12 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300"
+              : "bg-emerald-500/12 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
+          }`}
+        >
           {flagged ? `▲ 초과 ${flagged}주` : "✓ 범위 내"}
         </span>
       </div>
@@ -254,34 +299,35 @@ function ReceiptMini({ title, data }: { title: string; data: ReceiptPoint[] }) {
 /* ------------------------------------------------------------------ 3. 지급 일정 */
 export type PaymentDay = { date: string; vendor: number; fixed: number; payroll: number };
 const KINDS = [
-  { key: "vendor", name: "매입 대금", slot: 3 },
-  { key: "fixed", name: "고정비(예상)", slot: 4 },
-  { key: "payroll", name: "급여·보험(예상)", slot: 5 },
+  { key: "vendor", name: "매입 대금", slot: 0 },
+  { key: "fixed", name: "고정비(예상)", slot: 3 },
+  { key: "payroll", name: "급여·보험(예상)", slot: 2 },
 ] as const;
 
 export function PaymentScheduleChart({ days }: { days: PaymentDay[] }) {
   const t = useChartTokens();
   const option = useMemo<EChartOption>(() => {
     return {
-      animation: false,
-      grid: { left: 8, right: 8, top: 32, bottom: 8, containLabel: true },
+      animation: true,
+      animationDuration: 400,
+      grid: { left: 8, right: 8, top: 34, bottom: 8, containLabel: true },
       legend: {
         top: 0,
         left: 0,
         itemWidth: 10,
         itemHeight: 10,
         icon: "roundRect",
-        textStyle: { color: t.ink2, fontSize: 11 },
+        textStyle: { color: t.ink2, fontSize: 11, fontFamily: CHART_FONT },
       },
       tooltip: {
         ...baseTooltip(t),
         trigger: "axis",
-        axisPointer: { type: "shadow", shadowStyle: { color: t.grid, opacity: 0.4 } },
+        axisPointer: { type: "shadow", shadowStyle: { color: t.grid, opacity: 0.35 } },
         formatter: (ps: { dataIndex: number }[]) => {
           const d = days[ps[0].dataIndex];
           const total = d.vendor + d.fixed + d.payroll;
           return (
-            `<div style="margin-bottom:4px;color:${t.ink2}">${d.date}</div>` +
+            `<div style="margin-bottom:4px;font-weight:600;color:${t.ink2}">${d.date}</div>` +
             KINDS.filter((k) => d[k.key] > 0)
               .map((k) => tipRow(t.series[k.slot], k.name, krw(d[k.key])))
               .join("") +
@@ -298,18 +344,17 @@ export function PaymentScheduleChart({ days }: { days: PaymentDay[] }) {
         type: "value",
         ...baseAxis(t),
         axisLine: { show: false },
-        axisLabel: { color: t.ink2, fontSize: 11, formatter: axisKrw },
+        axisLabel: { color: t.ink2, fontSize: 11, fontFamily: CHART_FONT, formatter: axisKrw },
       },
       series: KINDS.map((k, i) => ({
         name: k.name,
         type: "bar",
         stack: "pay",
-        barMaxWidth: 22,
-        itemStyle: { color: t.series[k.slot], borderColor: t.surface, borderWidth: 1 },
+        barMaxWidth: 24,
+        itemStyle: { color: t.series[k.slot], borderColor: t.surface, borderWidth: 1.5 },
         data: days.map((d) => {
-          // 맨 위 조각만 둥글게
           const top = KINDS.slice(i + 1).every((kk) => d[kk.key] === 0);
-          return { value: d[k.key] || null, itemStyle: top ? { borderRadius: [4, 4, 0, 0] } : undefined };
+          return { value: d[k.key] || null, itemStyle: top ? { borderRadius: [5, 5, 0, 0] } : undefined };
         }),
       })),
     };
@@ -323,20 +368,20 @@ export type FlowRow = { month: string; from_alias: string; from_store: string; t
 export function TransferSankey({ rows }: { rows: FlowRow[] }) {
   const t = useChartTokens();
   const months = useMemo(() => [...new Set(rows.map((r) => r.month))].sort().reverse(), [rows]);
-  const [month, setMonth] = useState(months[1] ?? months[0]); // 기본: 직전 완료월
+  const [month, setMonth] = useState(months[1] ?? months[0]);
   const data = rows.filter((r) => r.month === month);
 
   const option = useMemo<EChartOption>(() => {
     const storeColor = (s: string) => {
       const st = STORES.find((x) => x.code === s);
-      return st ? t.series[st.slot] : t.total;
+      return st ? t.series[st.slot] : t.series[5];
     };
-    const nodes = new Map<string, { name: string; itemStyle: { color: string }; depth: number; label: string }>();
+    const nodes = new Map<string, { name: string; itemStyle: { color: string; borderRadius: number }; depth: number; label: string }>();
     for (const r of data) {
       const a = `출금 · ${r.from_alias}`;
       const b = `입금 · ${r.to_alias}`;
-      if (!nodes.has(a)) nodes.set(a, { name: a, itemStyle: { color: storeColor(r.from_store) }, depth: 0, label: r.from_alias });
-      if (!nodes.has(b)) nodes.set(b, { name: b, itemStyle: { color: storeColor(r.to_store) }, depth: 1, label: r.to_alias });
+      if (!nodes.has(a)) nodes.set(a, { name: a, itemStyle: { color: storeColor(r.from_store), borderRadius: 4 }, depth: 0, label: r.from_alias });
+      if (!nodes.has(b)) nodes.set(b, { name: b, itemStyle: { color: storeColor(r.to_store), borderRadius: 4 }, depth: 1, label: r.to_alias });
     }
     const outSum = new Map<string, number>();
     const inSum = new Map<string, number>();
@@ -345,14 +390,15 @@ export function TransferSankey({ rows }: { rows: FlowRow[] }) {
       inSum.set(`입금 · ${r.to_alias}`, (inSum.get(`입금 · ${r.to_alias}`) ?? 0) + r.amount);
     }
     return {
-      animation: false,
+      animation: true,
+      animationDuration: 450,
       tooltip: {
         ...baseTooltip(t),
         trigger: "item",
         formatter: (p: { dataType: string; data: { source?: string; target?: string; value?: number; times?: number }; name: string; value: number }) => {
           if (p.dataType === "edge") {
             return (
-              `<div style="margin-bottom:4px;color:${t.ink2}">${esc(p.data.source!.slice(5))} → ${esc(p.data.target!.slice(5))}</div>` +
+              `<div style="margin-bottom:4px;font-weight:600;color:${t.ink2}">${esc(p.data.source!.slice(5))} → ${esc(p.data.target!.slice(5))}</div>` +
               tipRow("transparent", "금액", krw(p.data.value)) +
               tipRow("transparent", "횟수", `${p.data.times}회`)
             );
@@ -367,7 +413,7 @@ export function TransferSankey({ rows }: { rows: FlowRow[] }) {
           right: 4,
           top: 8,
           bottom: 8,
-          nodeWidth: 12,
+          nodeWidth: 14,
           nodeGap: 14,
           nodeAlign: "justify",
           layoutIterations: 32,
@@ -380,10 +426,12 @@ export function TransferSankey({ rows }: { rows: FlowRow[] }) {
             value: r.amount,
             times: r.times,
           })),
-          lineStyle: { color: "source", opacity: t.dark ? 0.4 : 0.3, curveness: 0.5 },
+          lineStyle: { color: "gradient", opacity: t.dark ? 0.45 : 0.38, curveness: 0.5 },
           label: {
             color: t.ink,
             fontSize: 11,
+            fontWeight: 500,
+            fontFamily: CHART_FONT,
             formatter: (p: { name: string }) => {
               const sum = outSum.get(p.name) ?? inSum.get(p.name) ?? 0;
               return `${p.name.slice(5)}  ${krw(sum)}`;
@@ -401,15 +449,15 @@ export function TransferSankey({ rows }: { rows: FlowRow[] }) {
   const total = data.reduce((s, r) => s + r.amount, 0);
   return (
     <div>
-      <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
-        <label className="text-xs text-ink-2" htmlFor="flow-month">
+      <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+        <label className="text-xs font-medium text-ink-2" htmlFor="flow-month">
           기준 월
         </label>
         <select
           id="flow-month"
           value={month}
           onChange={(e) => setMonth(e.target.value)}
-          className="h-8 rounded-md border border-hairline bg-surface px-2 text-sm text-ink"
+          className="h-8 rounded-lg border border-hairline bg-surface-2 px-2.5 text-sm font-medium text-ink outline-none focus:border-accent"
         >
           {months.map((m) => (
             <option key={m} value={m}>
@@ -417,11 +465,15 @@ export function TransferSankey({ rows }: { rows: FlowRow[] }) {
             </option>
           ))}
         </select>
-        <span className="ml-auto text-xs text-ink-2">
+        <span className="tabular ml-auto rounded-full bg-indigo-500/10 px-3 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-400/15 dark:text-indigo-300">
           {ym(month)} 내부이체 합계 {krw(total)} · {data.reduce((s, r) => s + r.times, 0)}회
         </span>
       </div>
-      <EChart option={option} height={Math.max(300, Math.max(new Set(data.map((r) => r.from_alias)).size, new Set(data.map((r) => r.to_alias)).size) * 56)} label="지점 간 내부이체 생키 다이어그램" />
+      <EChart
+        option={option}
+        height={Math.max(300, Math.max(new Set(data.map((r) => r.from_alias)).size, new Set(data.map((r) => r.to_alias)).size) * 56)}
+        label="지점 간 내부이체 생키 다이어그램"
+      />
     </div>
   );
 }

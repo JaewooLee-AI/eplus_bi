@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { getViewer } from "@/lib/viewer";
 import { STORE_NAME } from "@/lib/stores";
 import { NoAccess, TopBar } from "@/components/ui/TopBar";
+import { IconVendors } from "@/components/ui/Icons";
 import { MasterTabs } from "@/components/vendors/MasterTabs";
 import {
   FixedCostAdmin,
@@ -21,7 +22,7 @@ export const metadata: Metadata = { title: "고정비 관리 · E플러스마트
 export default function FixedCostsPage() {
   return (
     <main className="mx-auto max-w-7xl px-4 pt-4 pb-16 sm:px-6">
-      <Suspense fallback={<p className="mt-10 text-sm text-ink-2">고정비를 불러오는 중…</p>}>
+      <Suspense fallback={<p className="mt-10 text-center text-sm text-ink-2">고정비를 불러오는 중…</p>}>
         <FixedCosts />
       </Suspense>
     </main>
@@ -62,14 +63,13 @@ async function FixedCosts() {
     return (
       <>
         <TopBar active="/fixed-costs" name={profile.display_name} role={profile.role} asOf={asOf} />
-        <section className="mt-6 rounded-2xl border border-hairline bg-surface p-6">
-          <h1 className="text-lg font-semibold">고정비를 불러오지 못했습니다</h1>
+        <section className="demo-card mt-6 rounded-2xl border border-hairline p-6">
+          <h1 className="text-lg font-bold text-ink">고정비를 불러오지 못했습니다</h1>
           <p className="mt-2 text-sm text-ink-2">{fcRes.error.message}</p>
         </section>
       </>
     );
   }
-  // 015 적용 전(is_active·후보 뷰·이력 없음)에는 읽기 전용으로 안내
   const migrated = fcRes.data?.[0] ? "is_active" in fcRes.data[0] : !candRes.error;
 
   const rows: FcRow[] = (fcRes.data ?? []).map((r) => ({
@@ -131,15 +131,20 @@ async function FixedCosts() {
     <>
       <TopBar active="/fixed-costs" name={profile.display_name} role={profile.role} asOf={asOf} />
       <MasterTabs active="fixed" />
-      <section className="mt-4">
-        <h1 className="text-xl font-semibold">고정비 관리</h1>
-        <p className="mt-1 text-sm text-ink-2">
-          매달 정해진 날 나가는 임대료·관리비·공과금·통신·용역 등을 관리합니다. 여기 등록된 항목이 경리 화면의 「고정비 점검」(전년 대비 급증)과 「지급
-          예정」에 쓰입니다. 지급 내역은 <b>출금 계좌 + 통장 적요명</b>이 똑같은 출금으로 찾습니다.
-        </p>
+      <section className="mt-4 flex items-start gap-3">
+        <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-500 text-white shadow-sm">
+          <IconVendors className="size-4" />
+        </span>
+        <div>
+          <h1 className="text-xl font-bold tracking-tight text-ink">고정비 관리</h1>
+          <p className="mt-1 text-sm leading-relaxed text-ink-2">
+            매달 정해진 날 나가는 임대료·관리비·공과금·통신·용역 등을 관리합니다. 여기 등록된 항목이 경리 화면의 「고정비 점검」(전년 대비 급증)과 「지급
+            예정」에 쓰입니다. 지급 내역은 <b>출금 계좌 + 통장 적요명</b>이 똑같은 출금으로 찾습니다.
+          </p>
+        </div>
       </section>
       {!migrated && (
-        <p role="alert" className="mt-3 rounded-lg border border-critical/40 p-3 text-sm text-critical">
+        <p role="alert" className="mt-3 rounded-xl border border-rose-300/70 bg-rose-50/70 p-3 text-sm font-medium text-critical dark:border-rose-500/30 dark:bg-rose-950/30">
           ⚠ 고정비 등록·해지 기능이 아직 DB에 없습니다. supabase/migrations/20261216000015_fixed_cost_admin.sql 을 SQL Editor 에서 실행하세요.
         </p>
       )}

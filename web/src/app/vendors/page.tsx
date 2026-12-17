@@ -3,6 +3,7 @@ import { io } from "next/cache";
 import { Suspense } from "react";
 import { getViewer } from "@/lib/viewer";
 import { NoAccess, TopBar } from "@/components/ui/TopBar";
+import { IconVendors } from "@/components/ui/Icons";
 import { MasterTabs } from "@/components/vendors/MasterTabs";
 import { VendorAdmin, type Candidate, type BankName, type VendorLog, type VendorRow } from "@/components/vendors/VendorAdmin";
 
@@ -11,7 +12,7 @@ export const metadata: Metadata = { title: "매입처 관리 · E플러스마트
 export default function VendorsPage() {
   return (
     <main className="mx-auto max-w-7xl px-4 pt-4 pb-16 sm:px-6">
-      <Suspense fallback={<p className="mt-10 text-sm text-ink-2">매입처를 불러오는 중…</p>}>
+      <Suspense fallback={<p className="mt-10 text-center text-sm text-ink-2">매입처를 불러오는 중…</p>}>
         <Vendors />
       </Suspense>
     </main>
@@ -50,8 +51,8 @@ async function Vendors() {
     return (
       <>
         <TopBar active="/vendors" name={profile.display_name} role={profile.role} asOf={asOf} />
-        <section className="mt-6 rounded-2xl border border-hairline bg-surface p-6">
-          <h1 className="text-lg font-semibold">매입처를 불러오지 못했습니다</h1>
+        <section className="demo-card mt-6 rounded-2xl border border-hairline p-6">
+          <h1 className="text-lg font-bold text-ink">매입처를 불러오지 못했습니다</h1>
           <p className="mt-2 text-sm text-ink-2">
             {m.includes("does not exist") || m.includes("schema cache")
               ? "매입처 관리용 뷰가 아직 없습니다. supabase/migrations/20261216000014_vendor_admin.sql 을 SQL Editor 에서 실행하세요."
@@ -114,12 +115,17 @@ async function Vendors() {
     <>
       <TopBar active="/vendors" name={profile.display_name} role={profile.role} asOf={asOf} />
       <MasterTabs active="vendors" />
-      <section className="mt-4">
-        <h1 className="text-xl font-semibold">매입처 관리</h1>
-        <p className="mt-1 text-sm text-ink-2">
-          세금계산서를 보내는 매입처를 등록하면, 그 사업자번호로 들어온 세금계산서가 매입처에 연결되어 매입 원가·지급 예정·지급 대사에 잡힙니다.
-          통장 표시명을 함께 적으면 그 이름으로 나간 출금도 매입으로 자동 분류됩니다.
-        </p>
+      <section className="mt-4 flex items-start gap-3">
+        <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-cyan-500 text-white shadow-sm">
+          <IconVendors className="size-4" />
+        </span>
+        <div>
+          <h1 className="text-xl font-bold tracking-tight text-ink">매입처 관리</h1>
+          <p className="mt-1 text-sm leading-relaxed text-ink-2">
+            세금계산서를 보내는 매입처를 등록하면, 그 사업자번호로 들어온 세금계산서가 매입처에 연결되어 매입 원가·지급 예정·지급 대사에 잡힙니다.
+            통장 표시명을 함께 적으면 그 이름으로 나간 출금도 매입으로 자동 분류됩니다.
+          </p>
+        </div>
       </section>
       <VendorAdmin vendors={vendors} candidates={candidates} bankNames={bankNames} log={log} canEdit={canEdit} />
     </>

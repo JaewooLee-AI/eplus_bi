@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { EChart, type EChartOption } from "@/components/charts/EChart";
-import { baseAxis, baseTooltip, tipRow, useChartTokens } from "@/components/charts/theme";
+import { CHART_FONT, baseAxis, baseTooltip, tipRow, useChartTokens } from "@/components/charts/theme";
 import { axisKrw, krw, mmdd, signedPct, ym } from "@/lib/format";
 
 export type DayPoint = { date: string; sales: number; ly: number | null; holiday: string | null; customers: number };
@@ -17,25 +17,27 @@ export function DailyVsLyChart({ days, slot, storeName }: { days: DayPoint[]; sl
   const t = useChartTokens();
   const option = useMemo<EChartOption>(() => {
     const c = t.series[slot];
+    const c2 = t.series[(slot + 3) % t.series.length];
     return {
-      animation: false,
-      grid: { left: 8, right: 8, top: 32, bottom: 8, containLabel: true },
+      animation: true,
+      animationDuration: 420,
+      grid: { left: 8, right: 8, top: 34, bottom: 8, containLabel: true },
       legend: {
         top: 0,
         left: 0,
         itemWidth: 14,
         itemHeight: 8,
-        textStyle: { color: t.ink2, fontSize: 11 },
+        textStyle: { color: t.ink2, fontSize: 11, fontFamily: CHART_FONT },
       },
       tooltip: {
         ...baseTooltip(t),
         trigger: "axis",
-        axisPointer: { type: "shadow", shadowStyle: { color: t.grid, opacity: 0.4 } },
+        axisPointer: { type: "shadow", shadowStyle: { color: t.grid, opacity: 0.35 } },
         formatter: (ps: { dataIndex: number }[]) => {
           const d = days[ps[0].dataIndex];
           const yoy = d.ly ? d.sales / d.ly - 1 : null;
           return (
-            `<div style="margin-bottom:4px;color:${t.ink2}">${d.date} (${wd(d.date)})${d.holiday ? " · " + d.holiday : ""}</div>` +
+            `<div style="margin-bottom:4px;font-weight:600;color:${t.ink2}">${d.date} (${wd(d.date)})${d.holiday ? " · " + d.holiday : ""}</div>` +
             tipRow(c, "매출", krw(d.sales)) +
             tipRow(t.ink2, "전년 같은 요일", krw(d.ly)) +
             (yoy != null ? tipRow("transparent", "전년비", signedPct(yoy)) : "") +
@@ -47,22 +49,41 @@ export function DailyVsLyChart({ days, slot, storeName }: { days: DayPoint[]; sl
         type: "category",
         data: days.map((d) => mmdd(d.date)),
         ...baseAxis(t),
-        axisLabel: { color: t.ink2, fontSize: 10, interval: 6 },
+        axisLabel: { color: t.ink2, fontSize: 10, fontFamily: CHART_FONT, interval: 6 },
       },
-      yAxis: { type: "value", ...baseAxis(t), axisLine: { show: false }, axisLabel: { color: t.ink2, fontSize: 11, formatter: axisKrw } },
+      yAxis: {
+        type: "value",
+        ...baseAxis(t),
+        axisLine: { show: false },
+        axisLabel: { color: t.ink2, fontSize: 11, fontFamily: CHART_FONT, formatter: axisKrw },
+      },
       series: [
         {
           name: "올해",
           type: "bar",
           barMaxWidth: 12,
-          itemStyle: { color: c, borderRadius: [3, 3, 0, 0] },
+          itemStyle: {
+            borderRadius: [4, 4, 0, 0],
+            color: {
+              type: "linear",
+              x: 0,
+              y: 0,
+              x2: 0,
+              y2: 1,
+              colorStops: [
+                { offset: 0, color: c },
+                { offset: 1, color: c2 },
+              ],
+            },
+          },
           data: days.map((d) => d.sales || null),
         },
         {
           name: "전년 같은 요일",
           type: "line",
           showSymbol: false,
-          lineStyle: { color: t.ink2, width: 1.5, type: "dashed" },
+          smooth: 0.2,
+          lineStyle: { color: t.ink2, width: 1.8, type: "dashed" },
           itemStyle: { color: t.ink2 },
           data: days.map((d) => d.ly),
         },
@@ -79,9 +100,10 @@ export function MonthlyVsLyChart({ months, slot, storeName }: { months: MonthPoi
     const c = t.series[slot];
     const lastIdx = months.length - 1;
     return {
-      animation: false,
-      grid: { left: 8, right: 12, top: 32, bottom: 8, containLabel: true },
-      legend: { top: 0, left: 0, itemWidth: 16, itemHeight: 8, textStyle: { color: t.ink2, fontSize: 11 } },
+      animation: true,
+      animationDuration: 420,
+      grid: { left: 8, right: 12, top: 34, bottom: 8, containLabel: true },
+      legend: { top: 0, left: 0, itemWidth: 16, itemHeight: 8, textStyle: { color: t.ink2, fontSize: 11, fontFamily: CHART_FONT } },
       tooltip: {
         ...baseTooltip(t),
         trigger: "axis",
@@ -89,7 +111,7 @@ export function MonthlyVsLyChart({ months, slot, storeName }: { months: MonthPoi
           const m = months[ps[0].dataIndex];
           const yoy = m.ly ? m.sales / m.ly - 1 : null;
           return (
-            `<div style="margin-bottom:4px;color:${t.ink2}">${m.month.slice(0, 7)}${m.partial ? " (기준일까지)" : ""}</div>` +
+            `<div style="margin-bottom:4px;font-weight:600;color:${t.ink2}">${m.month.slice(0, 7)}${m.partial ? " (기준일까지)" : ""}</div>` +
             tipRow(c, "올해", krw(m.sales)) +
             tipRow(t.ink2, "전년 같은 기간", krw(m.ly)) +
             (yoy != null ? tipRow("transparent", "전년비", signedPct(yoy)) : "")
@@ -97,23 +119,44 @@ export function MonthlyVsLyChart({ months, slot, storeName }: { months: MonthPoi
         },
       },
       xAxis: { type: "category", boundaryGap: false, data: months.map((m) => ym(m.month)), ...baseAxis(t) },
-      yAxis: { type: "value", scale: true, ...baseAxis(t), axisLine: { show: false }, axisLabel: { color: t.ink2, fontSize: 11, formatter: axisKrw } },
+      yAxis: {
+        type: "value",
+        scale: true,
+        ...baseAxis(t),
+        axisLine: { show: false },
+        axisLabel: { color: t.ink2, fontSize: 11, fontFamily: CHART_FONT, formatter: axisKrw },
+      },
       series: [
         {
           name: "올해",
           type: "line",
+          smooth: 0.25,
           symbol: "circle",
-          symbolSize: 6,
+          symbolSize: 7,
           showSymbol: false,
-          lineStyle: { color: c, width: 2 },
-          itemStyle: { color: c },
+          lineStyle: { color: c, width: 3 },
+          itemStyle: { color: c, borderColor: t.surface, borderWidth: 2 },
+          areaStyle: {
+            color: {
+              type: "linear",
+              x: 0,
+              y: 0,
+              x2: 0,
+              y2: 1,
+              colorStops: [
+                { offset: 0, color: `${c}33` },
+                { offset: 1, color: `${c}00` },
+              ],
+            },
+          },
           data: months.map((m, i) => (i === lastIdx && m.partial ? null : m.sales)),
         },
         {
           name: "전년 같은 기간",
           type: "line",
+          smooth: 0.25,
           showSymbol: false,
-          lineStyle: { color: t.ink2, width: 1.5, type: "dashed" },
+          lineStyle: { color: t.ink2, width: 1.8, type: "dashed" },
           itemStyle: { color: t.ink2 },
           data: months.map((m, i) => (i === lastIdx && m.partial ? null : m.ly)),
         },
@@ -129,46 +172,61 @@ export function CategoryVsLyChart({ cats, slot, storeName }: { cats: CatPoint[];
   const data = useMemo(() => [...cats].sort((a, b) => b.sales - a.sales), [cats]);
   const option = useMemo<EChartOption>(() => {
     const c = t.series[slot];
+    const c2 = t.series[(slot + 3) % t.series.length];
     return {
-      animation: false,
-      grid: { left: 8, right: 110, top: 28, bottom: 8, containLabel: true },
+      animation: true,
+      animationDuration: 420,
+      grid: { left: 8, right: 114, top: 30, bottom: 8, containLabel: true },
       legend: {
         top: 0,
         left: 0,
         itemWidth: 12,
         itemHeight: 8,
-        textStyle: { color: t.ink2, fontSize: 11 },
+        textStyle: { color: t.ink2, fontSize: 11, fontFamily: CHART_FONT },
         data: ["이번 달", "전년 같은 기간"],
       },
       tooltip: {
         ...baseTooltip(t),
         trigger: "axis",
-        axisPointer: { type: "shadow", shadowStyle: { color: t.grid, opacity: 0.4 } },
+        axisPointer: { type: "shadow", shadowStyle: { color: t.grid, opacity: 0.35 } },
         formatter: (ps: { dataIndex: number }[]) => {
           const d = data[ps[0].dataIndex];
           return (
-            `<div style="margin-bottom:4px;color:${t.ink2}">${d.name}</div>` +
+            `<div style="margin-bottom:4px;font-weight:600;color:${t.ink2}">${d.name}</div>` +
             tipRow(c, "이번 달", krw(d.sales)) +
             tipRow(t.ink, "전년 같은 기간", krw(d.ly)) +
             tipRow("transparent", "전년비", d.ly ? signedPct(d.sales / d.ly - 1) : "–")
           );
         },
       },
-      xAxis: { type: "value", ...baseAxis(t), axisLine: { show: false }, axisLabel: { show: false } }, // 값은 막대 끝 라벨로 표시
+      xAxis: { type: "value", ...baseAxis(t), axisLine: { show: false }, axisLabel: { show: false } },
       yAxis: {
         type: "category",
         inverse: true,
         data: data.map((d) => d.name),
         ...baseAxis(t),
         splitLine: { show: false },
-        axisLabel: { color: t.ink, fontSize: 12 },
+        axisLabel: { color: t.ink, fontSize: 12, fontWeight: 500, fontFamily: CHART_FONT },
       },
       series: [
         {
           name: "이번 달",
           type: "bar",
           barWidth: 14,
-          itemStyle: { color: c, borderRadius: [0, 4, 4, 0] },
+          itemStyle: {
+            borderRadius: [0, 7, 7, 0],
+            color: {
+              type: "linear",
+              x: 0,
+              y: 0,
+              x2: 1,
+              y2: 0,
+              colorStops: [
+                { offset: 0, color: c },
+                { offset: 1, color: c2 },
+              ],
+            },
+          },
           data: data.map((d) => d.sales),
         },
         {
@@ -181,7 +239,6 @@ export function CategoryVsLyChart({ cats, slot, storeName }: { cats: CatPoint[];
           data: data.map((d) => d.ly),
         },
         {
-          // 값 라벨 전용(보이지 않는 점): 막대와 전년 눈금 중 더 긴 쪽 끝에 붙여 겹치지 않게
           name: "라벨",
           type: "scatter",
           symbolSize: 0,
@@ -194,6 +251,8 @@ export function CategoryVsLyChart({ cats, slot, storeName }: { cats: CatPoint[];
             distance: 8,
             color: t.ink,
             fontSize: 11,
+            fontWeight: 600,
+            fontFamily: CHART_FONT,
             formatter: (p: { dataIndex: number }) => {
               const d = data[p.dataIndex];
               if (!d.ly) return krw(d.sales);
