@@ -52,6 +52,14 @@ function mdHints(s: AreaStore, all: AreaStore[]): string[] {
     if (oneShare(s) === max(oneShare))
       out.push(`1인 가구 ${pct(oneShare(s), 0)}로 가장 높음 → 1인분 소포장·간편식·저녁 마감 세일 효과 큼`);
   }
+  const apt = (x: AreaStore) => x.apt?.medianPerM2 ?? 0;
+  if (apt(s) && all.every((x) => apt(x))) {
+    const p84 = s.apt?.medianPrice84 ? `84㎡ ${krw(s.apt.medianPrice84)}` : "";
+    if (apt(s) === max(apt))
+      out.push(`아파트 시세가 3개 지점 중 가장 높음 (${p84}) → 한우·프리미엄 과일·친환경 등 고가 구색과 선물 세트 비중 확대 검토`);
+    else if (apt(s) === Math.min(...all.map(apt)))
+      out.push(`아파트 시세가 3개 지점 중 가장 낮음 (${p84}) → 가격 민감 상권: 대용량·묶음 할인·전단 행사 품목 중심`);
+  }
   if (!out.length) out.push("다른 지점 대비 경쟁 강도가 낮은 편 → 구색 확대 여지");
   return out;
 }
@@ -171,9 +179,11 @@ async function AreaView({ searchParams }: { searchParams: Promise<{ store?: stri
               </li>
             ))}
           </ul>
-          <p className="mt-4 text-[11px] leading-relaxed text-ink-2">
-            아파트 실거래가(소득 대리 지표)가 들어오면 “프리미엄 정육·가격대” 제안이 추가됩니다.
-          </p>
+          {!s.apt?.medianPerM2 && (
+            <p className="mt-4 text-[11px] leading-relaxed text-ink-2">
+              아파트 실거래가(소득 대리 지표)가 들어오면 “프리미엄 정육·가격대” 제안이 추가됩니다.
+            </p>
+          )}
         </section>
       </div>
 

@@ -54,7 +54,7 @@ export const PRICE_MAP: { code: string; name: string; item: string; kind?: strin
   { code: "M02", name: "돼지 앞다리", item: "돼지", kind: "앞다리" },
   { code: "M03", name: "한우 국거리", item: "소", kind: "양지" },
   { code: "M04", name: "생닭", item: "닭" },
-  { code: "M05", name: "소 불고기", item: "소", kind: "불고기" },
+  { code: "M05", name: "소 불고기", item: "소", kind: "설도" }, // KAMIS 에 불고기 부위가 없어 불고기용 설도로 대체
   { code: "S01", name: "고등어", item: "고등어" },
   { code: "S02", name: "오징어", item: "오징어" },
   { code: "S04", name: "굴", item: "굴" },

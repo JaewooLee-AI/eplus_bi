@@ -70,9 +70,9 @@ export const PROVIDERS: Provider[] = [
     usedBy: ["상권·시세 (신선 품목 시세·평년 대비)"],
     names: ["KAMIS_CERT_KEY", "KAMIS_CERT_ID"],
     requirements: [
-      { name: "KAMIS Open-API 이용 신청 (인증키 cert_key · 요청자 ID cert_id)", url: "https://www.kamis.or.kr/customer/reference/openapi_list.do", usedFor: "상권·시세 — 신선 품목 소매가", caution: "법인(고객사) 명의 신청 권장" },
+      { name: "KAMIS Open-API 이용 신청 → 인증키(cert_key) 발급 · cert_id 는 신청한 회원 아이디", url: "https://www.kamis.or.kr/customer/reference/openapi_list.do", usedFor: "상권·시세 — 신선 품목 소매가", caution: "법인(고객사) 명의 신청 권장" },
     ],
-    note: "개인 신청 접수 중 — 발급되면 여기에 입력하고 연결 시험을 눌러 주세요. 개인 발급이 안 되면 공공데이터포털의 KAMIS 가격 API로 대체합니다.",
+    note: "요청자 ID(cert_id)는 따로 발급되지 않습니다 — Open-API를 신청한 KAMIS 회원 아이디를 넣어 주세요 (비어 있으면 인증 오류 900). KAMIS 서버는 가끔 HTTP 500을 내므로 시험이 실패하면 한 번 더 눌러 보세요.",
   },
   {
     id: "gemini",

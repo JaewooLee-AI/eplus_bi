@@ -97,8 +97,16 @@ async function kamis(key: string, id: string): Promise<TestResult> {
   const q = new URLSearchParams({
     action: "dailyPriceByCategoryList", p_product_cls_code: "01", p_item_category_code: "200",
     p_convert_kg_yn: "N", p_cert_key: key, p_cert_id: id, p_returntype: "json",
+    p_country_code: "1101", p_regday: `${kst(-1).slice(0, 4)}-${kst(-1).slice(4, 6)}-${kst(-1).slice(6)}`, // 조사일 필수 (빠지면 오류 200)
   });
-  const { body } = await getText(`https://www.kamis.or.kr/service/price/xml.do?${q}`);
+  // KAMIS 서버가 간헐적으로 HTTP 500 을 내므로 최대 3번
+  let body = "";
+  for (let i = 0; i < 3; i++) {
+    const r = await getText(`https://www.kamis.or.kr/service/price/xml.do?${q}`);
+    body = r.body;
+    if (r.status < 500) break;
+    await new Promise((res) => setTimeout(res, 1500));
+  }
   let code = "";
   try {
     const d = JSON.parse(body);
@@ -109,7 +117,8 @@ async function kamis(key: string, id: string): Promise<TestResult> {
   }
   if (code === "000" || code === "001") return { ok: true, msg: code === "000" ? "인증 성공 · 시세 조회 가능" : "인증 성공 (오늘 자료 없음)" };
   if (code === "900") return { ok: false, msg: "인증 실패 (900) — 인증키·ID 확인 또는 승인 대기" };
-  return { ok: false, msg: `오류 코드 ${code || "?"}` };
+  if (code === "200") return { ok: false, msg: "요청 값 오류 (200)" };
+  return { ok: false, msg: `오류 코드 ${code || "?"} — KAMIS 서버 일시 오류일 수 있어 다시 시험해 보세요` };
 }
 
 async function gemini(key: string, model: string | null): Promise<TestResult> {
