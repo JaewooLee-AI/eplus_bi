@@ -174,3 +174,13 @@ export function IconWeather(props: IconProps) {
     </svg>
   );
 }
+
+export function IconBasket(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden {...props}>
+      <path d="M5 10h14l-1.5 9a2 2 0 0 1-2 1.7h-7a2 2 0 0 1-2-1.7L5 10z" />
+      <path d="M9 10l3-6 3 6" />
+      <path d="M10 14v3M14 14v3" />
+    </svg>
+  );
+}
