@@ -3,7 +3,7 @@ import Link from "next/link";
 import { io } from "next/cache";
 import { Suspense } from "react";
 import { getViewer, EXEC_ROLES } from "@/lib/viewer";
-import { AREA, GROUPS, PRICES, PRICE_MAP, matchPrice, type AreaStore } from "@/lib/area-data";
+import { AREA, GROUPS, PRICE_MAP, loadPrices, matchPrice, type AreaStore } from "@/lib/area-data";
 import { krw, pct, signedPct } from "@/lib/format";
 import { STORES, STORE_NAME } from "@/lib/stores";
 import { ChartCard } from "@/components/ui/Card";
@@ -66,7 +66,7 @@ function mdHints(s: AreaStore, all: AreaStore[]): string[] {
 
 async function AreaView({ searchParams }: { searchParams: Promise<{ store?: string }> }) {
   await io();
-  const { user, profile } = await getViewer();
+  const { supabase, user, profile } = await getViewer();
   const { store: requested } = await searchParams;
 
   const canPick = !!profile && [...EXEC_ROLES, "marketing", "md"].includes(profile.role);
@@ -85,7 +85,8 @@ async function AreaView({ searchParams }: { searchParams: Promise<{ store?: stri
   const s = all.find((x) => x.code === store)!;
   const visible = isManager ? [s] : all;
   const chains = s.poi.filter((p) => p.chain).sort((a, b) => a.dist - b.dist);
-  const prices = PRICE_MAP.map((m) => ({ m, r: matchPrice(m) })).filter((x) => x.r);
+  const PRICES = await loadPrices(supabase);
+  const prices = PRICE_MAP.map((m) => ({ m, r: matchPrice(m, PRICES.items) })).filter((x) => x.r);
 
   const rows: { label: string; get: (x: AreaStore) => string }[] = [
     { label: "반경 1km 사업체 (전체)", get: (x) => x.biz1km.toLocaleString() },
@@ -225,7 +226,7 @@ async function AreaView({ searchParams }: { searchParams: Promise<{ store?: stri
         <ChartCard
           accent="emerald"
           title="농축수산물 시세 (KAMIS)"
-          subtitle={PRICES.items.length ? `${PRICES.source} · ${PRICES.date} 기준 · 우리 신선 품목과 같은 품목만` : "KAMIS Open-API 키 등록 후 매일 갱신"}
+          subtitle={PRICES.items.length ? `${PRICES.source} · ${PRICES.fromDb ? `${PRICES.date} 수집 (매일 아침 자동)` : `${PRICES.date} 기준 (수동 수집)`} · 우리 신선 품목과 같은 품목만` : "KAMIS Open-API 키 등록 후 매일 갱신"}
         >
           {prices.length === 0 ? (
             <div className="rounded-xl border border-dashed border-hairline p-5 text-xs leading-relaxed text-ink-2">

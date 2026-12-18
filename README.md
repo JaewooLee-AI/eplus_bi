@@ -22,7 +22,7 @@ scripts/set_role.py                로그인 계정에 역할 지정 (예: owner
 scripts/fetch_weather.py           기상청 ASOS 일자료(서울 108) 수집 → data/demo/weather_daily.csv (+ --upload: DB 반영)
 scripts/fetch_forecast.py          기상청 단기·중기 예보 수집 → weather_forecast
 scripts/fetch_area.py              상가정보·SGIS 인구·가구·아파트 실거래가 → web/src/data/area.json (월 1회, 결과 커밋)
-scripts/fetch_prices.py            KAMIS 소매 시세 → web/src/data/prices.json (KAMIS 키 필요)
+scripts/fetch_prices.py            KAMIS 소매 시세 → DB market_prices (매일 아침 자동, --json 이면 대체용 JSON도)
 scripts/apikeys.py                 Open API 키 읽기 (설정 > API 설정 DB Vault 우선, 없으면 .env)
 scripts/push_api_keys.py           (1회) .env 의 Open API 키를 DB Vault 로 옮기기 (--apply)
 scripts/run_forecast.py            대분류 수요예측(백테스트 포함) → demand_forecast · forecast_accuracy
@@ -45,6 +45,7 @@ Supabase 반영 (`.env`: `SUPABASE_URL`, `SUPABASE_service_role`):
    - 017: 대시보드·경리 집계를 미리 계산해 두고, 원본이 바뀌면 Supabase Cron 이 10초마다 확인해 다시 계산
    - 018: 실제 날씨 테이블 `weather_daily` (기상청 ASOS). 적재 후 `scripts/fetch_weather.py --upload`. 가상 매출은 생성기가 이 실제 날씨를 따라 만듦
    - 020: Open API 키 설정(api_settings + Supabase Vault). 실행 후 `scripts/push_api_keys.py --apply` 로 .env 키를 옮기거나 화면에서 입력
+   - 021: KAMIS 시세 market_prices (수집일별 스냅숏, 매일 아침 daily-forecast 워크플로가 저장)
    - 019: 날씨 예보·수요예측 결과 테이블. 적재 후 `scripts/fetch_forecast.py` → `scripts/run_forecast.py`
 2. 데이터 적재 → ETL
 ```bash

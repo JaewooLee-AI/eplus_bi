@@ -1,8 +1,11 @@
-"""KAMIS 농축수산물 소매 시세 수집 → web/src/data/prices.json
+"""KAMIS 농축수산물 소매 시세 수집 → Supabase market_prices (수집일별 스냅숏, 마이그레이션 021)
 
 API 키: 설정 > API 설정의 KAMIS 인증키·ID (없으면 .env KAMIS_CERT_KEY, KAMIS_CERT_ID)
+DB: SUPABASE_URL + service_role (.env 또는 GitHub Secrets). 매일 아침 daily-forecast 워크플로가 실행
 
-    .venv/bin/python scripts/fetch_prices.py               # 최근 조사일 (오늘부터 거슬러 찾음)
+    .venv/bin/python scripts/fetch_prices.py               # 최근 조사일 수집 → DB
+    .venv/bin/python scripts/fetch_prices.py --dry         # 수집만 하고 출력
+    .venv/bin/python scripts/fetch_prices.py --json        # DB + web/src/data/prices.json (DB 비었을 때 화면 대체 자료)
     .venv/bin/python scripts/fetch_prices.py --day 2026-12-15
 
 API: 일별 부류별 도·소매가격정보 (action=dailyPriceByCategoryList)
@@ -26,7 +29,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from apikeys import api_key  # noqa: E402
+from apikeys import _headers, _supabase, api_key  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "web" / "src" / "data" / "prices.json"
@@ -91,6 +94,8 @@ def fetch(cat: str, region: str, day: str | None) -> list[dict]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--day", help="조사일 yyyy-mm-dd (생략 시 최근 조사일)")
+    ap.add_argument("--dry", action="store_true", help="수집만 하고 저장하지 않음")
+    ap.add_argument("--json", action="store_true", help="web/src/data/prices.json 도 갱신")
     a = ap.parse_args()
     if not api_key("KAMIS_CERT_KEY") or not api_key("KAMIS_CERT_ID"):
         sys.exit("KAMIS 인증키·ID 가 없습니다 (설정 > API 설정에서 입력).")
@@ -131,15 +136,52 @@ def main() -> None:
     if not rows:
         sys.exit("시세 자료를 받지 못했습니다.")
     used = " · ".join(f"{c} {r}" for c, r in src.items())
-    data = {
-        "generatedAt": date.today().isoformat(),
-        "source": f"KAMIS 일별 부류별 소매가격 ({used})",
-        "date": max(r["date"] for r in rows),
-        "items": rows,
-    }
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1))
-    print(f"{used} · {data['date']} 기준 {len(rows)}개 품목 → {OUT.relative_to(ROOT)}")
+    latest = max(r["date"] for r in rows)
+    print(f"{used} · {latest} 기준 {len(rows)}개 품목")
+    if a.dry:
+        return
+    upload(rows)
+    if a.json:
+        data = {
+            "generatedAt": date.today().isoformat(),
+            "source": f"KAMIS 일별 부류별 소매가격 ({used})",
+            "date": latest,
+            "items": rows,
+        }
+        OUT.parent.mkdir(parents=True, exist_ok=True)
+        OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1))
+        print(f"  → {OUT.relative_to(ROOT)}")
+
+
+def upload(rows: list[dict]) -> None:
+    """오늘 수집분으로 market_prices 를 덮어씀 (같은 날 다시 실행해도 중복 없음)"""
+    sb = _supabase()
+    if not sb:
+        sys.exit("SUPABASE_URL / service_role 키가 필요합니다 (.env 또는 GitHub Secrets).")
+    url, key = sb
+    today = date.today().isoformat()
+    out: dict[tuple, dict] = {}
+    for r in rows:
+        rec = {
+            "collected_on": today, "cat": r["cat"], "item": r["item"] or "",
+            "kind": r["kind"] or "", "rank": r["rank"] or "", "unit": r["unit"],
+            "survey_date": r["date"], "region": r["region"],
+            **{lab: r[lab] for lab in LABELS},
+        }
+        out.setdefault((rec["cat"], rec["item"], rec["kind"], rec["rank"]), rec)  # 같은 키 중복은 첫 행
+    h = dict(_headers(key), Prefer="return=minimal")
+    try:
+        urllib.request.urlopen(urllib.request.Request(
+            f"{url}/rest/v1/market_prices?collected_on=eq.{today}", method="DELETE", headers=h), timeout=60).read()
+        urllib.request.urlopen(urllib.request.Request(
+            f"{url}/rest/v1/market_prices", data=json.dumps(list(out.values()), ensure_ascii=False).encode(),
+            method="POST", headers=h), timeout=60).read()
+    except urllib.error.HTTPError as e:
+        msg = e.read().decode(errors="replace")[:300]
+        if e.code == 404 or "market_prices" in msg and "does not exist" in msg:
+            sys.exit("market_prices 테이블이 없습니다 — 마이그레이션 021 을 먼저 실행해 주세요.")
+        sys.exit(f"market_prices 저장 실패 HTTP {e.code}: {msg}")
+    print(f"  → market_prices {today} {len(out)}행 저장")
 
 
 if __name__ == "__main__":

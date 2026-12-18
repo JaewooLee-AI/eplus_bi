@@ -1,4 +1,4 @@
-# 매일 아침 날씨 관측·예보 수집 → 대분류 수요예측 갱신
+# 매일 아침 날씨 관측·예보 수집 → 대분류 수요예측 갱신 + KAMIS 농축수산물 시세
 #  - 06:40 KST: 단기예보 05시 발표, 중기예보 06시 발표 이후
 #  - 필요한 저장소 Secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
 #    (Open API 키는 BI 화면 설정 > API 설정(DB Vault)에서 읽음. ASOS_API_KEY Secret 은 있으면 예비로만 사용)
@@ -39,3 +39,6 @@ jobs:
         run: python scripts/fetch_forecast.py
       - name: 수요예측
         run: python scripts/run_forecast.py
+      - name: 농축수산물 시세 (KAMIS)
+        continue-on-error: true   # KAMIS 서버 오류가 나도 예측 결과에는 영향 없음
+        run: python scripts/fetch_prices.py
