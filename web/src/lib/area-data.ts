@@ -13,7 +13,12 @@ export type AreaStore = {
   food1km: number;
   competitors: Record<string, { r500: number; r1000: number }>;
   poi: Poi[];
-  population: { month: string; raw: Record<string, unknown> } | null;
+  population: {
+    year: number; total: number; avgAge: number | null;
+    kids: number | null; working: number | null; elderly: number | null;
+    households: number | null; onePerson: number | null; avgFamily: number | null;
+    agedIndex: number | null; employees: number | null;
+  } | null;
   apt: { deals: number; medianPerM2: number | null; medianPrice84: number | null } | null;
 };
 export type AreaData = {

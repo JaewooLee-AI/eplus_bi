@@ -3,7 +3,7 @@
  "radius": 1000,
  "status": {
   "stores": "소상공인시장진흥공단 상가(상권)정보 202609",
-  "population": "not_registered",
+  "population": "SGIS 총조사 2025",
   "apt": "not_registered"
  },
  "aptPeriod": null,
@@ -744,7 +744,19 @@
      "dist": 995
     }
    ],
-   "population": null,
+   "population": {
+    "year": 2025,
+    "total": 36556.0,
+    "avgAge": 43.1,
+    "kids": 4410.0,
+    "working": 26160.0,
+    "elderly": 5986.0,
+    "households": 13588.0,
+    "onePerson": 2858.0,
+    "avgFamily": 2.6,
+    "agedIndex": 135.7,
+    "employees": null
+   },
    "apt": null
   },
   {
@@ -1618,7 +1630,19 @@
      "dist": 997
     }
    ],
-   "population": null,
+   "population": {
+    "year": 2025,
+    "total": 54250.0,
+    "avgAge": 42.8,
+    "kids": 7374.0,
+    "working": 37862.0,
+    "elderly": 9014.0,
+    "households": 20568.0,
+    "onePerson": 4479.0,
+    "avgFamily": 2.6,
+    "agedIndex": 122.2,
+    "employees": null
+   },
    "apt": null
   },
   {
@@ -2213,7 +2237,19 @@
      "dist": 991
     }
    ],
-   "population": null,
+   "population": {
+    "year": 2025,
+    "total": 25660.0,
+    "avgAge": 48.9,
+    "kids": 1832.0,
+    "working": 17226.0,
+    "elderly": 6602.0,
+    "households": 10253.0,
+    "onePerson": 2384.0,
+    "avgFamily": 2.4,
+    "agedIndex": 360.4,
+    "employees": null
+   },
    "apt": null
   }
  ]

@@ -1,12 +1,13 @@
 """상권 데이터 수집 → web/src/data/area.json (월 1회 정도 실행, 결과 파일을 커밋)
 
 .env 에 필요한 값: ASOS_API_KEY (공공데이터포털 일반 인증키 — 서비스마다 활용신청 필요)
+                  SERVICE_ID, SECRET_KEY (SGIS 통계지리정보서비스 서비스 ID·보안 Key)
 
     .venv/bin/python scripts/fetch_area.py
 
 수집 항목 (활용신청이 안 된 서비스는 건너뛰고 화면에 "준비 중"으로 표시):
   1) 소상공인시장진흥공단_상가(상권)정보 — 지점 위치(행정동 상가 밀집 중심), 반경 1km 경쟁 점포
-  2) 행정안전부_행정동별(통반단위) 성/연령별 주민등록 인구수 — 행정동 인구·연령 구성
+  2) SGIS 총조사 — 행정동 인구·평균 연령·0~14세/15~64세/65세 이상·가구·1인 가구 (매년)
   3) 국토교통부_아파트 매매 실거래가 자료 — 최근 12개월 행정동(법정동) 평균 ㎡당 가격 (소득 수준 대리 지표)
 
 지점은 가상이라 실제 주소가 없다. 각 행정동 소매·음식 점포 좌표의 중앙값을 지점 위치로 쓴다.
@@ -39,6 +40,7 @@ STORES = [
     ("HP", "호평동", "41360510", "호평"),
     ("TG", "퇴계원읍", "41360265", "퇴계원"),
 ]
+SGIS_CD = {"PN": "31130520", "HP": "31130510", "TG": "31130160"}  # SGIS 행정동 코드 (남양주 31130)
 RADIUS = 1000
 
 # 경쟁 점포 묶음 (상가정보 소분류명 기준)
@@ -161,26 +163,64 @@ def area_stores() -> tuple[list[dict], str | None]:
     return out, stdr
 
 
-# ---------------------------------------------------------------- 2) 주민등록 인구
-POP = "https://apis.data.go.kr/1741000/admmSexdAgePpltn/selectAdmmSexdAgePpltn"
+# ---------------------------------------------------------------- 2) SGIS 인구·가구
+SGIS = "https://sgisapi.kostat.go.kr/OpenAPI3"
 
 
-def population(adong: str) -> dict:
-    today = datetime.now(timezone(timedelta(hours=9))).date()
-    last_err = None
-    for back in range(1, 4):  # 전월부터 거꾸로 (월말 기준 통계라 당월은 없음)
-        y, m = today.year, today.month - back
-        while m <= 0:
-            y, m = y - 1, m + 12
-        ym = f"{y}{m:02d}"
-        d = call(POP, {"admmCd": adong + "00", "srchFrYm": ym, "srchToYm": ym, "lv": 3, "type": "JSON", "numOfRows": 10, "pageNo": 1})
-        items = (((d.get("Response") or d.get("response") or {}).get("items") or {}).get("item")) or d.get("items") or []
-        if isinstance(items, dict):
-            items = [items]
-        if items:
-            return {"month": ym, "raw": items[0]}
-        last_err = d
-    raise RuntimeError(f"인구 자료 없음: {str(last_err)[:200]}")
+def sgis(path: str, **p) -> dict:
+    with urllib.request.urlopen(f"{SGIS}/{path}?{urllib.parse.urlencode(p)}", timeout=30) as r:
+        d = json.loads(r.read())
+    if d.get("errCd") not in (0, "0"):
+        raise RuntimeError(f"SGIS {path}: {d.get('errMsg')}")
+    return d
+
+
+def sgis_num(v) -> float | None:
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def population() -> dict[str, dict]:
+    ck, cs = os.environ.get("SERVICE_ID", "").strip(), os.environ.get("SECRET_KEY", "").strip()
+    if not ck or not cs:
+        raise NotRegistered("SGIS")
+    tok = sgis("auth/authentication.json", consumer_key=ck, consumer_secret=cs)["result"]["accessToken"]
+    this_year = datetime.now(timezone(timedelta(hours=9))).year
+    out: dict[str, dict] = {}
+    for code, cd in SGIS_CD.items():
+        for yr in range(this_year - 1, this_year - 5, -1):
+            try:
+                m = sgis("stats/population.json", accessToken=tok, year=yr, adm_cd=cd)["result"][0]
+            except RuntimeError:
+                continue
+            if sgis_num(m.get("tot_ppltn")) is None:
+                continue
+            # 연령: 22 = 0~14세, 23 = 15~64세, 24 = 65세 이상 (세 값의 합 = 총인구로 검증)
+            age = {}
+            for k, at in (("kids", 22), ("working", 23), ("elderly", 24)):
+                r = sgis("stats/searchpopulation.json", accessToken=tok, year=yr, adm_cd=cd, low_search=0, age_type=at)["result"]
+                age[k] = sgis_num(r[0].get("population")) if r else None
+            # 세대구성: 01 1세대, 02 2세대, 03 3세대 이상, A0 1인 가구, B0 비친족 가구
+            r = sgis("stats/household.json", accessToken=tok, year=yr, adm_cd=cd, household_type="A0")["result"]
+            one = sgis_num(r[0].get("household_cnt")) if r else None
+            tot = sgis_num(m["tot_ppltn"])
+            if all(age.values()) and abs(sum(age.values()) - tot) > tot * 0.01:
+                print(f"  ! {code} 연령 합계가 총인구와 다릅니다 ({sum(age.values())} vs {tot})")
+            out[code] = {
+                "year": yr,
+                "total": tot,
+                "avgAge": sgis_num(m.get("avg_age")),
+                **age,
+                "households": sgis_num(m.get("tot_family")),
+                "onePerson": one,
+                "avgFamily": sgis_num(m.get("avg_fmember_cnt")),
+                "agedIndex": sgis_num(m.get("aged_child_idx")),
+                "employees": sgis_num(m.get("employee_cnt")),
+            }
+            break
+    return out
 
 
 # ---------------------------------------------------------------- 3) 아파트 실거래가
@@ -235,15 +275,15 @@ def main() -> None:
     stores, stdr = area_stores()
     status["stores"] = f"소상공인시장진흥공단 상가(상권)정보 {stdr or ''}".strip()
 
-    print("2) 주민등록 인구")
+    print("2) SGIS 인구·가구")
     pops: dict[str, dict] = {}
     try:
-        for code, dong, adong, _ in STORES:
-            pops[code] = population(adong)
-            print(f"  {code} {dong}: {pops[code]['month']}")
-        status["population"] = "ok"
+        pops = population()
+        for c, v in pops.items():
+            print(f"  {c}: {v['year']}년 인구 {v['total']:,.0f} · 평균 {v['avgAge']}세 · 65+ {v['elderly']:,.0f} · 1인 가구 {v['onePerson']}")
+        status["population"] = f"SGIS 총조사 {min(v['year'] for v in pops.values())}" if pops else "error"
     except NotRegistered:
-        print("  → 활용신청이 안 되어 있습니다 (행정안전부_행정동별(통반단위) 성/연령별 주민등록 인구수). 이전 값 유지")
+        print("  → .env 에 SERVICE_ID / SECRET_KEY (SGIS) 가 없습니다. 이전 값 유지")
         status["population"] = "not_registered"
     except Exception as e:  # noqa: BLE001
         print(f"  → 실패: {e}")

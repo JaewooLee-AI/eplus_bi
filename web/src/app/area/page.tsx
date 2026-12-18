@@ -4,7 +4,7 @@ import { io } from "next/cache";
 import { Suspense } from "react";
 import { getViewer, EXEC_ROLES } from "@/lib/viewer";
 import { AREA, GROUPS, PRICES, PRICE_MAP, matchPrice, type AreaStore } from "@/lib/area-data";
-import { krw, signedPct } from "@/lib/format";
+import { krw, pct, signedPct } from "@/lib/format";
 import { STORES, STORE_NAME } from "@/lib/stores";
 import { ChartCard } from "@/components/ui/Card";
 import { NoAccess, TopBar } from "@/components/ui/TopBar";
@@ -42,6 +42,16 @@ function mdHints(s: AreaStore, all: AreaStore[]): string[] {
   const mart500 = s.competitors["마트·슈퍼"]?.r500 ?? 0;
   if (mart500 === max((x) => x.competitors["마트·슈퍼"]?.r500 ?? 0))
     out.push(`반경 500m 마트·슈퍼 ${mart500}곳으로 근거리 경쟁이 가장 치열 → 배달·적립 등 재방문 장치`);
+  const share = (x: AreaStore, k: "kids" | "elderly") => (x.population?.[k] && x.population.total ? x.population[k]! / x.population.total : 0);
+  const oneShare = (x: AreaStore) => (x.population?.onePerson && x.population.households ? x.population.onePerson / x.population.households : 0);
+  if (s.population) {
+    if (share(s, "elderly") === max((x) => share(x, "elderly")))
+      out.push(`65세 이상 ${pct(share(s, "elderly"), 0)}로 3개 지점 중 가장 높음 (평균 ${s.population.avgAge}세) → 반찬·소용량·부드러운 육류, 오전 장보기 시간대 진열 강화`);
+    if (share(s, "kids") === max((x) => share(x, "kids")))
+      out.push(`0~14세 ${pct(share(s, "kids"), 0)}로 가장 높음 → 유아 가구: 유기농·친환경, 아이 간식·과일 소포장, 주말 대용량`);
+    if (oneShare(s) === max(oneShare))
+      out.push(`1인 가구 ${pct(oneShare(s), 0)}로 가장 높음 → 1인분 소포장·간편식·저녁 마감 세일 효과 큼`);
+  }
   if (!out.length) out.push("다른 지점 대비 경쟁 강도가 낮은 편 → 구색 확대 여지");
   return out;
 }
@@ -74,7 +84,23 @@ async function AreaView({ searchParams }: { searchParams: Promise<{ store?: stri
     { label: "음식점", get: (x) => x.food1km.toLocaleString() },
     ...GROUPS.map((g) => ({ label: `${g} (500m / 1km)`, get: (x: AreaStore) => `${x.competitors[g]?.r500 ?? 0} / ${x.competitors[g]?.r1000 ?? 0}` })),
     { label: "체인 마트 (1km)", get: (x) => String(x.poi.filter((p) => p.chain && p.group === "마트·슈퍼").length) },
-    { label: "거주 인구·연령", get: (x) => (x.population ? `${x.population.month} 기준` : PENDING) },
+    { label: "거주 인구 (행정동)", get: (x) => (x.population ? `${x.population.total.toLocaleString()}명` : PENDING) },
+    { label: "평균 연령", get: (x) => (x.population?.avgAge ? `${x.population.avgAge}세` : PENDING) },
+    {
+      label: "0~14세 / 65세 이상",
+      get: (x) =>
+        x.population?.kids && x.population.elderly
+          ? `${pct(x.population.kids / x.population.total, 0)} / ${pct(x.population.elderly / x.population.total, 0)}`
+          : PENDING,
+    },
+    {
+      label: "가구 · 1인 가구 비율",
+      get: (x) =>
+        x.population?.households
+          ? `${x.population.households.toLocaleString()} · ${x.population.onePerson ? pct(x.population.onePerson / x.population.households, 0) : "–"}`
+          : PENDING,
+    },
+    { label: "평균 가구원", get: (x) => (x.population?.avgFamily ? `${x.population.avgFamily}명` : PENDING) },
     {
       label: "아파트 ㎡당 매매가 (중앙값)",
       get: (x) => (x.apt?.medianPerM2 ? `${krw(x.apt.medianPerM2)} (${x.apt.deals}건)` : PENDING),
@@ -113,7 +139,7 @@ async function AreaView({ searchParams }: { searchParams: Promise<{ store?: stri
       </div>
 
       <p className="mt-3 rounded-xl border border-sky-200/80 bg-sky-50/80 px-4 py-2.5 text-xs leading-relaxed text-sky-900 dark:border-sky-500/30 dark:bg-sky-950/40 dark:text-sky-100">
-        <b>실제 공공데이터:</b> 주변 점포는 {AREA.status.stores} 실제 자료입니다. 지점은 가상이라 위치를 각 행정동({all.map((x) => x.dong).join("·")}) 상가 밀집 중심으로 잡았습니다.
+        <b>실제 공공데이터:</b> 주변 점포는 {AREA.status.stores}, 인구·가구는 통계청 SGIS 실제 자료입니다. 지점은 가상이라 위치를 각 행정동({all.map((x) => x.dong).join("·")}) 상가 밀집 중심으로 잡았습니다.
         인구·소득은 <b>일별 예측이 아니라 MD·가격대 전략</b> 자료이고, 아래 제안은 3개 지점 비교로 만든 <b>가설</b>입니다. 수집 {AREA.generatedAt}
       </p>
 
@@ -146,13 +172,13 @@ async function AreaView({ searchParams }: { searchParams: Promise<{ store?: stri
             ))}
           </ul>
           <p className="mt-4 text-[11px] leading-relaxed text-ink-2">
-            인구 연령 구성(유아 가구·고령 비중)과 아파트 시세가 들어오면 “소포장·유기농 / 반찬·소용량 / 프리미엄 정육” 같은 제안이 추가됩니다.
+            아파트 실거래가(소득 대리 지표)가 들어오면 “프리미엄 정육·가격대” 제안이 추가됩니다.
           </p>
         </section>
       </div>
 
       <div className="mt-4">
-        <ChartCard accent="cyan" title={isManager ? "상권 요약" : "3개 지점 상권 비교"} subtitle="반경 1km · 상가정보는 사업자 등록 기준이라 폐업 반영이 늦을 수 있습니다">
+        <ChartCard accent="cyan" title={isManager ? "상권 요약" : "3개 지점 상권 비교"} subtitle={`점포 = 반경 1km (상가정보, 사업자 등록 기준이라 폐업 반영이 늦을 수 있음) · 인구·가구 = 행정동 (${AREA.status.population.startsWith("SGIS") ? AREA.status.population : "SGIS"})`}>
           <div className="overflow-x-auto rounded-xl border border-hairline">
             <table className="tabular w-full min-w-[520px] text-sm">
               <thead className="bg-surface-2 text-xs text-ink-2">
@@ -244,7 +270,7 @@ async function AreaView({ searchParams }: { searchParams: Promise<{ store?: stri
       </div>
 
       <p className="mt-4 text-[11px] leading-relaxed text-ink-2">
-        <b>데이터</b> · 상가정보: 소상공인시장진흥공단 · 인구: 행정안전부 주민등록 인구(행정동, 월) · 소득 대리 지표: 국토교통부 아파트 매매 실거래가(최근 12개월) ·
+        <b>데이터</b> · 상가정보: 소상공인시장진흥공단 · 인구·가구: 통계청 SGIS 총조사(행정동, 연 1회) · 소득 대리 지표: 국토교통부 아파트 매매 실거래가(최근 12개월) ·
         시세: KAMIS 소매가(의정부). 상권 자료는 <code>scripts/fetch_area.py</code>(월 1회), 시세는 <code>scripts/fetch_prices.py</code>로 갱신합니다.
         유동인구(경기도 행정동 시간대별 CSV)는 파일 자료라 다음 단계에서 추가합니다.
       </p>

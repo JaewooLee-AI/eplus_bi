@@ -21,7 +21,7 @@ scripts/run_etl.py                 ETL 실행 + 경보 요약
 scripts/set_role.py                로그인 계정에 역할 지정 (예: owner 대표이사)
 scripts/fetch_weather.py           기상청 ASOS 일자료(서울 108) 수집 → data/demo/weather_daily.csv (+ --upload: DB 반영)
 scripts/fetch_forecast.py          기상청 단기·중기 예보 수집 → weather_forecast
-scripts/fetch_area.py              상가정보·주민등록 인구·아파트 실거래가 → web/src/data/area.json (월 1회, 결과 커밋)
+scripts/fetch_area.py              상가정보·SGIS 인구·가구·아파트 실거래가 → web/src/data/area.json (월 1회, 결과 커밋)
 scripts/fetch_prices.py            KAMIS 소매 시세 → web/src/data/prices.json (KAMIS_CERT_KEY·ID 필요)
 scripts/run_forecast.py            대분류 수요예측(백테스트 포함) → demand_forecast · forecast_accuracy
 .github/workflows/daily-forecast.yml  매일 06:40 KST 위 세 스크립트 자동 실행 (main 브랜치, 저장소 Secrets 필요)
@@ -111,7 +111,7 @@ npm --prefix web run dev        # http://localhost:3000  (web/.env.local: NEXT_P
 - `/forecast` 수요 예측 (`…19` 필요): 지점·대분류별 향후 7~14일 예측 매출과 80% 범위, 예보 날씨 띠, 기준(최근 4주 같은 요일) 대비, 백테스트 정확도
 - `/ordering` 신선 발주 시뮬레이터 (DB 추가 없음, `/forecast` 결과 사용): 신선 품목 가정값으로 기존 발주(최근 4주 + 여유분) vs AI 발주(예측 분포 + 마진·폐기 손익)를 같은 수요 시나리오에서 비교, 내일 발주표·폐기·결품·이익
 - `/markdown` 마감 세일·알림 (DB 추가 없음): 오늘 마감 세일 후보·권장 할인율, 날씨·급여일 행사 제안, 점장 알림톡 미리보기 (실제 발송은 카카오 비즈니스 채널 연결 후)
-- `/area` 상권·시세 (DB 추가 없음, JSON): 지점 반경 1km 경쟁 점포 배치도(상가정보 실제), 3개 지점 비교, MD 가설, 인구·아파트 시세·KAMIS 시세(키 승인 후 표시)
+- `/area` 상권·시세 (DB 추가 없음, JSON): 지점 반경 1km 경쟁 점포 배치도(상가정보 실제), 3개 지점 비교, MD 가설, SGIS 인구·연령·1인 가구, 아파트 시세·KAMIS 시세(키 승인 후 표시)
 - `/weather` 날씨 분석 (경영진 전체·지점, 점장 본인 지점, `…18` 필요): 실제 날씨 × (가상) POS 매출 — 강수·기온 구간별 평소 대비 매출, 기온×매출 산점도, 대분류별 날씨 민감도, 최근 6주 날씨 달력. 분석 [docs/05_수요예측_시뮬레이션_분석.md](docs/05_수요예측_시뮬레이션_분석.md)
 - `/upload` 데이터 업로드 (경영관리·경리, `…09` 필요): 은행 거래내역 .xlsx/.xls/.csv → 열 자동 인식·잔액 연속성·중복 검사 → 미리보기 → 반영(+ETL 자동) · 원본 Storage 보관 · 업로드 단위 되돌리기. 사용법 [docs/03_데이터업로드_가이드.md](docs/03_데이터업로드_가이드.md), 시험 파일 `data/samples/` (`web/scripts/make-bank-samples.mts`)
   - POS 매출 탭 (`…10` 필요): 지점별 결제수단별·대분류별 일 매출 .xlsx/.csv → 종류 자동 판단·합계 검사·지점 대조 → 신규/값 변경/같음 미리보기 → 반영(변경 전 값 보관, 되돌리면 복원). 시험 파일 `web/scripts/make-pos-samples.mts`
