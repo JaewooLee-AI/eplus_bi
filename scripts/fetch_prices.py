@@ -60,18 +60,18 @@ def fetch(cat: str, region: str, day: str | None) -> list[dict]:
     }
     if day:
         p["p_regday"] = day
-    # KAMIS 서버가 간헐적으로 HTTP 500 을 내므로 최대 3번 시도
-    for attempt in range(3):
+    # KAMIS 게이트웨이가 요청의 30~40%에 HTTP 500 을 내므로 최대 5번 시도
+    for attempt in range(5):
         try:
             with urllib.request.urlopen(f"{URL}?{urllib.parse.urlencode(p)}", timeout=60) as r:
                 d = json.loads(r.read().decode("utf-8", "replace"))
             break
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
-            if attempt == 2:
+            if attempt == 4:
                 # 자료가 없는 지역·부류 조합에서 KAMIS 가 500 을 내는 경우가 있어 '자료 없음'으로 처리
                 print(f"  KAMIS 응답 실패 (부류 {cat}, 지역 {region}, {day}) → 자료 없음으로 처리")
                 return []
-            time.sleep(2 * (attempt + 1))
+            time.sleep(1 + attempt)
     data = d.get("data") or {}
     if isinstance(data, list):  # 오류 시 ["001"] 형태로 오는 경우
         code = str(data[0]) if data else "001"

@@ -99,14 +99,16 @@ async function kamis(key: string, id: string): Promise<TestResult> {
     p_convert_kg_yn: "N", p_cert_key: key, p_cert_id: id, p_returntype: "json",
     p_country_code: "1101", p_regday: `${kst(-1).slice(0, 4)}-${kst(-1).slice(4, 6)}-${kst(-1).slice(6)}`, // 조사일 필수 (빠지면 오류 200)
   });
-  // KAMIS 서버가 간헐적으로 HTTP 500 을 내므로 최대 3번
+  // KAMIS 게이트웨이가 요청의 30~40%에 HTTP 500 을 내므로 최대 5번
   let body = "";
-  for (let i = 0; i < 3; i++) {
+  let status = 0;
+  for (let i = 0; i < 5; i++) {
     const r = await getText(`https://www.kamis.or.kr/service/price/xml.do?${q}`);
-    body = r.body;
-    if (r.status < 500) break;
-    await new Promise((res) => setTimeout(res, 1500));
+    ({ body, status } = r);
+    if (status < 500) break;
+    await new Promise((res) => setTimeout(res, 1000 + i * 500));
   }
+  if (status >= 500) return { ok: false, msg: `KAMIS 서버 일시 오류 (HTTP ${status}, 5회 시도) — 키 문제 아님, 잠시 후 다시 시험해 주세요` };
   let code = "";
   try {
     const d = JSON.parse(body);
