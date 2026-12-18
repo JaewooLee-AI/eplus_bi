@@ -1,6 +1,7 @@
 # 매일 아침 날씨 관측·예보 수집 → 대분류 수요예측 갱신
 #  - 06:40 KST: 단기예보 05시 발표, 중기예보 06시 발표 이후
-#  - 필요한 저장소 Secrets: ASOS_API_KEY(공공데이터포털 인증키), SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+#  - 필요한 저장소 Secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+#    (Open API 키는 BI 화면 설정 > API 설정(DB Vault)에서 읽음. ASOS_API_KEY Secret 은 있으면 예비로만 사용)
 #  - 수동 실행: Actions → daily-forecast → Run workflow
 name: daily-forecast
 

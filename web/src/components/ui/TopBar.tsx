@@ -5,6 +5,7 @@ import {
   IconCalendar,
   IconDashboard,
   IconFinance,
+  IconLock,
   IconLogout,
   IconReconcile,
   IconShieldAlert,
@@ -33,6 +34,7 @@ const RECON_NAV = { href: "/reconcile", label: "대사 업무", icon: IconReconc
 const VENDOR_NAV = { href: "/vendors", label: "매입처·고정비", icon: IconVendors };
 const UPLOAD_NAV = { href: "/upload", label: "데이터 업로드", icon: IconUpload };
 const ADMIN_NAV = { href: "/admin/users", label: "사용자 관리", icon: IconUsers };
+const SETTINGS_NAV = { href: "/admin/settings", label: "API 설정", icon: IconLock };
 
 /** 공통 상단: 서비스명 · 화면 전환 · 기준일 · 사용자 · 로그아웃 */
 export function TopBar({
@@ -42,7 +44,7 @@ export function TopBar({
   asOf,
   showNav = true,
 }: {
-  active: "/" | "/finance" | "/reconcile" | "/vendors" | "/fixed-costs" | "/store" | "/weather" | "/forecast" | "/ordering" | "/markdown" | "/area" | "/upload" | "/admin/users";
+  active: "/" | "/finance" | "/reconcile" | "/vendors" | "/fixed-costs" | "/store" | "/weather" | "/forecast" | "/ordering" | "/markdown" | "/area" | "/upload" | "/admin/users" | "/admin/settings";
   name: string;
   role?: string;
   asOf: string | null;
@@ -75,7 +77,7 @@ export function TopBar({
               ...(role === "owner" || role === "finance" || role === "consultant" ? [RECON_NAV, VENDOR_NAV] : []),
               ...NAV.slice(2),
               ...(role === "owner" || role === "finance" ? [UPLOAD_NAV] : []),
-              ...(role === "owner" ? [ADMIN_NAV] : []),
+              ...(role === "owner" ? [ADMIN_NAV, SETTINGS_NAV] : []),
             ].map((n) => {
               const Icon = n.icon;
               const isCurrent = active === n.href || (n.href === "/vendors" && active === "/fixed-costs");

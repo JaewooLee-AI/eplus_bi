@@ -1,7 +1,7 @@
 """상권 데이터 수집 → web/src/data/area.json (월 1회 정도 실행, 결과 파일을 커밋)
 
-.env 에 필요한 값: ASOS_API_KEY (공공데이터포털 일반 인증키 — 서비스마다 활용신청 필요)
-                  SERVICE_ID, SECRET_KEY (SGIS 통계지리정보서비스 서비스 ID·보안 Key)
+API 키: 설정 > API 설정 (없으면 .env) — 공공데이터포털 인증키(ASOS_API_KEY, 서비스마다 활용신청),
+        SGIS 서비스 ID·보안 Key(SERVICE_ID, SECRET_KEY)
 
     .venv/bin/python scripts/fetch_area.py
 
@@ -28,10 +28,13 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from apikeys import api_key  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "web" / "src" / "data" / "area.json"
 load_dotenv(ROOT / ".env")
-KEY = os.environ.get("ASOS_API_KEY") or ""
+KEY = api_key("DATA_GO_KR_KEY")
 
 SIGUNGU = "41360"  # 남양주시
 STORES = [
@@ -183,7 +186,7 @@ def sgis_num(v) -> float | None:
 
 
 def population() -> dict[str, dict]:
-    ck, cs = os.environ.get("SERVICE_ID", "").strip(), os.environ.get("SECRET_KEY", "").strip()
+    ck, cs = api_key("SGIS_SERVICE_ID"), api_key("SGIS_SECRET_KEY")
     if not ck or not cs:
         raise NotRegistered("SGIS")
     tok = sgis("auth/authentication.json", consumer_key=ck, consumer_secret=cs)["result"]["accessToken"]
@@ -267,7 +270,7 @@ def apt_prices() -> dict:
 
 def main() -> None:
     if not KEY:
-        sys.exit(".env 에 ASOS_API_KEY (공공데이터포털 인증키) 가 필요합니다.")
+        sys.exit("공공데이터포털 인증키가 없습니다 (설정 > API 설정 또는 .env ASOS_API_KEY).")
     prev = json.loads(OUT.read_text()) if OUT.exists() else {}
     status: dict[str, str] = {}
 
@@ -283,7 +286,7 @@ def main() -> None:
             print(f"  {c}: {v['year']}년 인구 {v['total']:,.0f} · 평균 {v['avgAge']}세 · 65+ {v['elderly']:,.0f} · 1인 가구 {v['onePerson']}")
         status["population"] = f"SGIS 총조사 {min(v['year'] for v in pops.values())}" if pops else "error"
     except NotRegistered:
-        print("  → .env 에 SERVICE_ID / SECRET_KEY (SGIS) 가 없습니다. 이전 값 유지")
+        print("  → SGIS 키가 없습니다 (설정 > API 설정). 이전 값 유지")
         status["population"] = "not_registered"
     except Exception as e:  # noqa: BLE001
         print(f"  → 실패: {e}")

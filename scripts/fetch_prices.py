@@ -1,6 +1,6 @@
 """KAMIS 농축수산물 소매 시세 수집 → web/src/data/prices.json
 
-.env 에 필요한 값: KAMIS_CERT_KEY, KAMIS_CERT_ID (kamis.or.kr 회원가입 → Open-API 신청)
+API 키: 설정 > API 설정의 KAMIS 인증키·ID (없으면 .env KAMIS_CERT_KEY, KAMIS_CERT_ID)
 
     .venv/bin/python scripts/fetch_prices.py               # 최근 조사일
     .venv/bin/python scripts/fetch_prices.py --day 2026-12-15
@@ -22,6 +22,9 @@ from datetime import date
 from pathlib import Path
 
 from dotenv import load_dotenv
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from apikeys import api_key  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "web" / "src" / "data" / "prices.json"
@@ -48,8 +51,8 @@ def fetch(cat: str, region: str, day: str | None) -> list[dict]:
         "p_item_category_code": cat,
         "p_country_code": region,
         "p_convert_kg_yn": "N",
-        "p_cert_key": os.environ["KAMIS_CERT_KEY"],
-        "p_cert_id": os.environ["KAMIS_CERT_ID"],
+        "p_cert_key": api_key("KAMIS_CERT_KEY"),
+        "p_cert_id": api_key("KAMIS_CERT_ID"),
         "p_returntype": "json",
     }
     if day:
@@ -76,8 +79,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--day", help="조사일 yyyy-mm-dd (생략 시 최근 조사일)")
     a = ap.parse_args()
-    if not os.environ.get("KAMIS_CERT_KEY") or not os.environ.get("KAMIS_CERT_ID"):
-        sys.exit(".env 에 KAMIS_CERT_KEY, KAMIS_CERT_ID 가 필요합니다.")
+    if not api_key("KAMIS_CERT_KEY") or not api_key("KAMIS_CERT_ID"):
+        sys.exit("KAMIS 인증키·ID 가 없습니다 (설정 > API 설정에서 입력).")
 
     rows: list[dict] = []
     used_region = None

@@ -1,6 +1,6 @@
 """기상청 단기·중기 예보 수집 → Supabase weather_forecast (날짜별 최신 발표로 덮어씀).
 
-.env: ASOS_API_KEY (공공데이터포털 일반 인증키 — 단기예보·중기예보 활용신청 필요),
+API 키: 설정 > API 설정의 공공데이터포털 인증키 (없으면 .env ASOS_API_KEY) — 단기예보·중기예보 활용신청 필요,
       SUPABASE_URL, SUPABASE_service_role
 
     python3 scripts/fetch_forecast.py           # 수집 + DB 반영
@@ -27,6 +27,9 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from apikeys import api_key  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
 KST = timezone(timedelta(hours=9))
@@ -37,9 +40,9 @@ MID_TA_REG = "11B10101"       # 서울
 
 
 def api(path: str, params: dict) -> list[dict]:
-    key = os.environ.get("ASOS_API_KEY") or ""
+    key = api_key("DATA_GO_KR_KEY")
     if not key:
-        sys.exit(".env 에 ASOS_API_KEY 가 필요합니다.")
+        sys.exit("공공데이터포털 인증키가 없습니다 (설정 > API 설정 또는 .env ASOS_API_KEY).")
     q = urllib.parse.urlencode(dict(serviceKey=key, dataType="JSON", pageNo=1, numOfRows=1000, **params))
     try:
         with urllib.request.urlopen(f"{BASE}/{path}?{q}", timeout=30) as r:
