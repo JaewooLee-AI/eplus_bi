@@ -42,6 +42,7 @@ export type ItemResult = {
   z: number; // AI 방식이 고른 분위 수준
   cr: number; // 임계비율 Cu/(Cu+Co)
   tomorrow: { mu: number; base: number; current: number; ai: number };
+  plan: { mu: number; base: number; current: number; ai: number }[]; // 날짜별 아침 진열 목표
   current: Outcome;
   ai: Outcome;
 };
@@ -190,9 +191,104 @@ export function simulateItem(item: SimItem, p: SimParams, seed: number): ItemRes
       current: Math.round(d0.base * (1 + p.safety)),
       ai: Math.round(level(d0, bestZ)),
     },
+    plan: item.days.map((d) => ({
+      mu: d.mu,
+      base: d.base,
+      current: Math.round(d.base * (1 + p.safety)),
+      ai: Math.round(level(d, bestZ)),
+    })),
     current: finish(cur, p.sims),
     ai: finish(ai, p.sims),
   };
+}
+
+/* ---------- 마감 세일 (S4) ---------- */
+
+export type Snapshot = {
+  onHand: number; // 오후 마감 판단 시점 전체 재고
+  expiring: number; // 오늘이 판매 마지막 날인 재고
+  eveningDemand: number; // 남은 시간 기대 수요 (개)
+};
+
+/**
+ * 오늘 오후 재고 재현 — 실제 재고 연동 전까지 쓰는 가상 스냅샷.
+ * 기존 방식(평소 판매 × (1+여유분))으로 며칠 운영한 뒤, 오늘 아침 입고 → 오후까지 판매(하루 수요의 soldShare)한 상태.
+ * 손님은 신선한 것부터 집는다고 보고(진열 뒤쪽), 오래된 재고가 남기 쉽다.
+ */
+export function todaySnapshot(item: SimItem, safety: number, seed: number, soldShare = 0.65): Snapshot {
+  const r = rng(seed);
+  const L = Math.max(1, item.shelf);
+  const d0 = item.days[0];
+  const target = d0.base * (1 + safety);
+  const draw = () => {
+    const sg = d0.sigma;
+    return poisson(d0.mu * Math.exp(sg * normal(r) - (sg * sg) / 2), r);
+  };
+  let stock: number[] = new Array(L).fill(0);
+  const sell = (need: number, freshFirst: boolean) => {
+    const order = freshFirst ? [...Array(L).keys()] : [...Array(L).keys()].reverse();
+    for (const a of order) {
+      if (need <= 0) break;
+      const s = Math.min(stock[a], need);
+      stock[a] -= s;
+      need -= s;
+    }
+  };
+  // 준비 기간: 유통기한 + 2일
+  for (let w = 0; w < L + 2; w++) {
+    stock[0] += Math.max(0, Math.round(target - stock.reduce((a, b) => a + b, 0)));
+    // 절반은 오래된 것부터(앞쪽 진열), 절반은 신선한 것부터
+    const dmd = draw();
+    sell(Math.ceil(dmd / 2), false);
+    sell(Math.floor(dmd / 2), true);
+    stock[L - 1] = 0; // 마감 처리(할인·폐기)
+    stock = [0, ...stock.slice(0, L - 1)];
+  }
+  // 오늘
+  stock[0] += Math.max(0, Math.round(target - stock.reduce((a, b) => a + b, 0)));
+  const today = draw();
+  const soldNow = Math.round(today * soldShare);
+  sell(Math.ceil(soldNow / 2), false);
+  sell(Math.floor(soldNow / 2), true);
+  return {
+    onHand: stock.reduce((a, b) => a + b, 0),
+    expiring: stock[L - 1],
+    eveningDemand: d0.mu * (1 - soldShare),
+  };
+}
+
+export type MarkdownPlan = {
+  discount: number; // 0 = 할인 안 함
+  surplus: number; // 할인 안 하면 남을 것으로 보는 수량
+  sold: number; // 할인 시 팔릴 마감 상품 수량
+  recovered: number; // 할인 안 할 때보다 늘어나는 회수액 (원)
+  wasteAvoided: number; // 줄어드는 폐기 원가
+};
+
+const DISCOUNTS = [0.2, 0.3, 0.4, 0.5];
+export const MD_LIFT = 2.3; // 할인율 1%p 당 남는 상품 추가 판매 비율 (30% → 69%, 40% → 92%)
+const SWITCH = 0.5; // 신선 상품 손님 중 할인 상품으로 옮겨가는 비율 × 할인율
+
+/** 마감 할인율 고르기: 할인 안 할 때 대비 회수액이 가장 큰 할인율 */
+export function planMarkdown(item: SimItem, s: Snapshot): MarkdownPlan {
+  const E = s.expiring;
+  const share = s.onHand > 0 ? E / s.onHand : 0;
+  const rExp = Math.min(E, s.eveningDemand * share); // 할인 없이 팔릴 마감 상품
+  const rFresh = s.eveningDemand - rExp;
+  const surplus = Math.max(0, E - rExp);
+  const base = rExp * item.price;
+  let best: MarkdownPlan = { discount: 0, surplus, sold: rExp, recovered: 0, wasteAvoided: 0 };
+  for (const d of DISCOUNTS) {
+    const canni = rFresh * d * SWITCH;
+    const sold = Math.min(E, rExp + surplus * Math.min(1, MD_LIFT * d) + canni);
+    // 할인 상품으로 옮겨간 손님은 원래 신선 상품을 정가에 샀을 손님 → 그 매출은 빠짐
+    const value = sold * item.price * (1 - d) - canni * item.price;
+    const gain = value - base;
+    if (gain > best.recovered) {
+      best = { discount: d, surplus, sold, recovered: gain, wasteAvoided: (sold - rExp) * item.cost };
+    }
+  }
+  return best;
 }
 
 export function sumOutcomes(list: Outcome[]): Outcome {

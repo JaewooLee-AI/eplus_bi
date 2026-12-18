@@ -16,7 +16,7 @@ const ITEM_NOISE = 0.18; // 대분류 예측 대비 품목 수요의 추가 흔�
 const WD = "일월화수목금토";
 const wdOf = (d: string) => WD[new Date(d + "T00:00:00").getDay()];
 
-function buildItems(items: FreshItem[], cats: Record<string, CatDay[]>): SimItem[] {
+export function buildItems(items: FreshItem[], cats: Record<string, CatDay[]>): SimItem[] {
   return items
     .filter((it) => cats[it.cat]?.length)
     .map((it) => ({
@@ -223,12 +223,12 @@ export function OrderingSimulator({
       </section>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-5">
-        <section className="demo-card rounded-2xl border border-hairline p-5 lg:col-span-2">
+        <section className="demo-card min-w-0 rounded-2xl border border-hairline p-5 lg:col-span-2">
           <h2 className="text-[16px] font-bold tracking-tight text-ink">품목별 이익 차이 ({days}일)</h2>
           <p className="mt-0.5 text-xs text-ink-2">AI 발주 − 기존 방식 · 같은 수요 시나리오 {params.sims}개 평균</p>
           <EChart option={chart} height={Math.max(260, results.length * 22)} label="품목별 AI 발주 이익 차이" />
         </section>
-        <section className="demo-card rounded-2xl border border-hairline p-5 lg:col-span-3">
+        <section className="demo-card min-w-0 rounded-2xl border border-hairline p-5 lg:col-span-3">
           <h2 className="text-[16px] font-bold tracking-tight text-ink">품목별 결과 ({days}일 평균)</h2>
           <div className="mt-3 max-h-[560px] overflow-auto rounded-xl border border-hairline">
             <table className="tabular w-full min-w-[560px] text-xs">
