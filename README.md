@@ -19,6 +19,7 @@ scripts/load_supabase_rest.py      CSV 적재 (service_role 키 + REST)  ← 현
 scripts/load_supabase.py           CSV 적재 (DB 연결 문자열 + COPY, 스키마 적용 포함) — 대안
 scripts/run_etl.py                 ETL 실행 + 경보 요약
 scripts/set_role.py                로그인 계정에 역할 지정 (예: owner 대표이사)
+scripts/fetch_weather.py           기상청 ASOS 일자료(서울 108) 수집 → data/demo/weather_daily.csv (+ --upload: DB 반영)
 web/                               Next.js 웹 앱 — / 경영 대시보드, /finance 경리 업무, /store 지점 현황
 ```
 
@@ -32,9 +33,10 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 Supabase 반영 (`.env`: `SUPABASE_URL`, `SUPABASE_service_role`):
 
-1. 대시보드 SQL Editor 에서 마이그레이션 실행: 새 프로젝트는 `supabase/apply_all.sql`(001~003) → 2단계 적재·ETL → `004`~`017` 순서대로
+1. 대시보드 SQL Editor 에서 마이그레이션 실행: 새 프로젝트는 `supabase/apply_all.sql`(001~003) → 2단계 적재·ETL → `004`~`018` 순서대로
    (014·015 는 적재된 데이터의 최대 id 를 보고 번호를 정하므로 반드시 적재 뒤에 실행)
    - 017: 대시보드·경리 집계를 미리 계산해 두고, 원본이 바뀌면 Supabase Cron 이 10초마다 확인해 다시 계산
+   - 018: 실제 날씨 테이블 `weather_daily` (기상청 ASOS). 적재 후 `scripts/fetch_weather.py --upload`. 가상 매출은 생성기가 이 실제 날씨를 따라 만듦
 2. 데이터 적재 → ETL
 ```bash
 .venv/bin/python scripts/load_supabase_rest.py          # 최초 적재 (--reload: 삭제 후 재적재)
@@ -100,6 +102,7 @@ npm --prefix web run dev        # http://localhost:3000  (web/.env.local: NEXT_P
 
 - 웹 앱은 anon(publishable) 키 + 로그인 사용자 권한으로만 조회·수정합니다. service_role 키는 쓰지 않습니다.
 - `/` 경영 대시보드: 잔액·13주 예측, 월 현금흐름 워터폴, 지점 실적·이익률, 매입 비중, 일매출 캘린더, 경보
+- `/weather` 날씨 분석 (경영진 전체·지점, 점장 본인 지점, `…18` 필요): 실제 날씨 × (가상) POS 매출 — 강수·기온 구간별 평소 대비 매출, 기온×매출 산점도, 대분류별 날씨 민감도, 최근 6주 날씨 달력. 분석 [docs/05_수요예측_시뮬레이션_분석.md](docs/05_수요예측_시뮬레이션_분석.md)
 - `/upload` 데이터 업로드 (경영관리·경리, `…09` 필요): 은행 거래내역 .xlsx/.xls/.csv → 열 자동 인식·잔액 연속성·중복 검사 → 미리보기 → 반영(+ETL 자동) · 원본 Storage 보관 · 업로드 단위 되돌리기. 사용법 [docs/03_데이터업로드_가이드.md](docs/03_데이터업로드_가이드.md), 시험 파일 `data/samples/` (`web/scripts/make-bank-samples.mts`)
   - POS 매출 탭 (`…10` 필요): 지점별 결제수단별·대분류별 일 매출 .xlsx/.csv → 종류 자동 판단·합계 검사·지점 대조 → 신규/값 변경/같음 미리보기 → 반영(변경 전 값 보관, 되돌리면 복원). 시험 파일 `web/scripts/make-pos-samples.mts`
   - 카드 승인·정산 탭 (`…11` 필요): 승인내역(집계/건별 자동 합산)·정산(입금)내역 → POS 카드매출·승인내역·계약 수수료율 대조 → 신규/변경/같음 → 반영(이전 값 보관·복원). 시험 파일 `web/scripts/make-card-samples.mts`. POS·카드·세금계산서 화면은 `components/upload/StoreFileUpload.tsx` 공용

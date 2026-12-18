@@ -50,7 +50,9 @@ def at(d: date, h0: int, h1: int) -> datetime:
 
 
 # =====================================================================
-# 1. 일별 변동 요인 (내부 전용 — 출력·DB 저장 안 함. 실제 날씨는 2단계에서 기상청 API 연동)
+# 1. 일별 변동 요인 — 날씨는 실제 기상청 ASOS 관측값(서울 108)을 사용
+#    (data/demo/weather_daily.csv, scripts/fetch_weather.py 로 수집)
+#    아래 가상 날씨 생성은 난수 순서를 예전과 같게 유지하려고 그대로 호출한 뒤 실제 값으로 덮어쓴다.
 # =====================================================================
 RAIN_P = [0.15, 0.17, 0.22, 0.25, 0.28, 0.35, 0.55, 0.45, 0.30, 0.20, 0.25, 0.18]
 PM_BAD_P = [0.20, 0.25, 0.35, 0.30, 0.20, 0.08, 0.03, 0.03, 0.05, 0.10, 0.18, 0.22]
@@ -73,7 +75,30 @@ def gen_weather() -> dict[date, dict]:
         if precip > 3 and pm in ("나쁨", "매우나쁨"):
             pm = "보통"
         out[d] = dict(obs_date=d, region=REGION, temp_avg=round(avg, 1), temp_max=round(avg + spread, 1),
-                      temp_min=round(avg - spread, 1), precip_mm=round(precip, 1), pm10_grade=pm)
+                      temp_min=round(avg - spread, 1), precip_mm=round(precip, 1), pm10_grade=pm, snow_cm=0.0)
+    return apply_real_weather(out)
+
+
+REAL_WEATHER = Path(__file__).resolve().parent.parent / "data" / "demo" / "weather_daily.csv"
+
+
+def apply_real_weather(out: dict[date, dict]) -> dict[date, dict]:
+    """가상 날씨를 실제 기상청 관측값으로 교체. 파일이 없거나 빠진 날은 가상 값 유지."""
+    if not REAL_WEATHER.exists():
+        print(f"  [주의] {REAL_WEATHER.name} 없음 → 가상 날씨 사용 (scripts/fetch_weather.py 실행 필요)")
+        return out
+    real = pd.read_csv(REAL_WEATHER, dtype={"obs_date": str})
+    real = real[real.station_id == WEATHER_STATION]
+    hit = 0
+    for r in real.itertuples():
+        d = date.fromisoformat(r.obs_date)
+        if d in out:
+            out[d].update(temp_avg=float(r.temp_avg), temp_max=float(r.temp_max), temp_min=float(r.temp_min),
+                          precip_mm=float(r.precip_mm),
+                          snow_cm=0.0 if pd.isna(r.snow_cm) else float(r.snow_cm))
+            hit += 1
+    missing = len(out) - hit
+    print(f"  실제 날씨 적용 {hit}일" + (f" (빠진 {missing}일은 가상 값)" if missing else ""))
     return out
 
 
@@ -122,8 +147,16 @@ def category_shares(s: str, d: date, w: dict) -> dict[str, float]:
     if (6, 15) <= md <= (8, 31):
         sh["produce"] += 0.03
         sh["grocery"] += 0.01
-    if w["temp_max"] >= 30:
+    if w["temp_max"] >= 30:                 # 폭염: 음료·수박
         sh["grocery"] += 0.02
+        sh["produce"] += 0.01
+    if w["precip_mm"] >= 5:                 # 비: 반찬·즉석 ↑, 농산 ↓
+        sh["deli"] += 0.015
+        sh["produce"] -= 0.01
+    if w["temp_max"] <= 0:                  # 한파: 국거리·전골 재료
+        sh["meat"] += 0.015
+        sh["seafood"] += 0.005
+        sh["produce"] -= 0.01
     if (11, 10) <= md <= (12, 5):           # 김장철
         sh["produce"] += 0.06
     off = major_holiday_offset(d)
@@ -161,6 +194,8 @@ def gen_pos(weather, promo):
                 mult *= 0.93
             if w["temp_avg"] >= 28 or w["temp_avg"] <= -8:
                 mult *= 0.95
+            if w["snow_cm"] >= 3:                              # 눈 쌓인 날
+                mult *= 0.90
             if 10 <= d.day <= 12 or 25 <= d.day <= 26:
                 mult *= 1.03                                   # 급여일 효과
             disc = promo.get((s, d))

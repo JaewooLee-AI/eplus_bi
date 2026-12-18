@@ -154,6 +154,12 @@ async function StoreView({ searchParams }: { searchParams: Promise<{ store?: str
         <span className="rounded-full bg-surface/90 px-3 py-1 text-xs font-medium text-ink-2 ring-1 ring-hairline">
           POS 매출 · 행사 · 카드 정산 (통장·손익 정보는 표시하지 않음)
         </span>
+        <Link
+          href={isExec ? `/weather?store=${store}` : "/weather"}
+          className="rounded-full bg-sky-500/10 px-3 py-1 text-xs font-semibold text-sky-700 ring-1 ring-sky-500/30 transition-colors hover:bg-sky-500/20 dark:text-sky-300"
+        >
+          날씨 분석 →
+        </Link>
       </div>
 
       {/* 핵심 숫자 */}

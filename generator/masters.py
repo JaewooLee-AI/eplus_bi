@@ -6,6 +6,7 @@ from datetime import date
 START = date(2025, 1, 1)
 END = date(2026, 12, 15)
 REGION = "남양주"
+WEATHER_STATION = 108   # 기상청 ASOS 서울 (남양주에 ASOS 관측소 없음)
 SEED = 20261216
 
 # ---------------------------------------------------------------- 지점

@@ -6,6 +6,9 @@
     python3 scripts/load_supabase_rest.py            # 적재 (테이블이 비어 있어야 함)
     python3 scripts/load_supabase_rest.py --reload   # 기존 데이터 삭제 후 재적재
     python3 scripts/load_supabase_rest.py --check    # 테이블별 행 수 확인
+    python3 scripts/load_supabase_rest.py --reload --tables bank_transactions,pos_daily_payment
+        # 지정한 테이블만 삭제 후 재적재 (기초 데이터·화면에서 등록한 매입처/고정비는 그대로)
+        # 재적재 후 id 시퀀스는 SQL 로 맞춰야 함 (예: 마이그레이션 018 끝부분)
 """
 from __future__ import annotations
 
@@ -81,21 +84,31 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--reload", action="store_true")
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--tables", default="", help="쉼표로 구분한 테이블만 (--reload 와 함께)")
     a = ap.parse_args()
+    tables = TABLES
+    if a.tables:
+        want = [t.strip() for t in a.tables.split(",") if t.strip()]
+        bad = [t for t in want if t not in TABLES]
+        if bad:
+            sys.exit(f"알 수 없는 테이블: {bad}")
+        if not a.reload:
+            sys.exit("--tables 는 --reload 와 함께 사용합니다.")
+        tables = [t for t in TABLES if t in want]
 
     if a.check:
-        for t in TABLES:
+        for t in TABLES + ["weather_daily"]:
             print(f"  {t:22s} {count(t):>8,d}")
         return
     if a.reload:
-        for t in reversed(TABLES):
+        for t in reversed(tables):
             col = pd.read_csv(DATA / f"{t}.csv", nrows=0).columns[0]
             req("DELETE", f"{t}?{col}=not.is.null", extra={"Prefer": "return=minimal"})
         print("  기존 데이터 삭제 완료")
     elif count("bank_transactions"):
         sys.exit("이미 데이터가 있습니다. 다시 넣으려면 --reload 를 사용하세요.")
 
-    for t in TABLES:
+    for t in tables:
         recs = records(t)
         for i in range(0, len(recs), BATCH):
             req("POST", t, recs[i:i + BATCH], extra={"Prefer": "return=minimal"})

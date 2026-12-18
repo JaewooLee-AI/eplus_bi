@@ -161,3 +161,16 @@ export function IconTable(props: IconProps) {
     </svg>
   );
 }
+
+export function IconWeather(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden {...props}>
+      <path d="M12 2v2" />
+      <path d="M4.93 4.93l1.41 1.41" />
+      <path d="M20 12h2" />
+      <path d="M19.07 4.93l-1.41 1.41" />
+      <path d="M15.95 12.6A4 4 0 0 0 8.5 9.5" />
+      <path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6z" />
+    </svg>
+  );
+}
