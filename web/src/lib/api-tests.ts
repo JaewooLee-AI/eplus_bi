@@ -61,8 +61,8 @@ async function dataGoKr(key: string): Promise<TestResult> {
       params: { resId: "dong", catId: "admi", ctprvnCd: "41", signguCd: "41360", type: "json" },
     },
     {
-      service: "국토교통부 아파트 매매 실거래가",
-      url: "https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade",
+      service: "국토교통부 아파트 매매 실거래가 (상세)",
+      url: "https://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev",
       params: { LAWD_CD: "41360", DEAL_YMD: ym, numOfRows: "1", pageNo: "1" },
     },
   ];

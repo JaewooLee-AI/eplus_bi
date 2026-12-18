@@ -39,7 +39,7 @@ MID_LAND_REG = "11B00000"     # 서울·인천·경기도
 MID_TA_REG = "11B10101"       # 서울
 
 
-def api(path: str, params: dict) -> list[dict]:
+def api(path: str, params: dict, allow_nodata: bool = False) -> list[dict]:
     key = api_key("DATA_GO_KR_KEY")
     if not key:
         sys.exit("공공데이터포털 인증키가 없습니다 (설정 > API 설정 또는 .env ASOS_API_KEY).")
@@ -57,6 +57,8 @@ def api(path: str, params: dict) -> list[dict]:
     except json.JSONDecodeError:
         sys.exit(f"[{path}] 응답을 읽지 못했습니다: {body.replace(key, '***')[:200]}")
     head = j["response"]["header"]
+    if allow_nodata and head.get("resultCode") == "03":  # NO_DATA: 아직 게시 전인 발표 시각
+        return []
     if head.get("resultCode") != "00":
         sys.exit(f"[{path}] 오류: {head}")
     items = j["response"].get("body", {}).get("items", {}).get("item", [])
@@ -130,21 +132,30 @@ def fetch_short(now: datetime) -> dict[date, dict]:
 
 
 # ---------------------------------------------------------------- 중기예보
-def latest_mid_tmfc(now: datetime) -> datetime:
+def mid_tmfc_candidates(now: datetime) -> list[datetime]:
+    """06시·18시 발표 시각을 최신순으로. 게시가 늦어지는 경우가 있어 직전 발표까지 거슬러 올라감."""
     t = now - timedelta(minutes=30)
-    for d in (t.date(), t.date() - timedelta(days=1)):
+    out = []
+    for back in range(3):
+        d = t.date() - timedelta(days=back)
         for h in (18, 6):
             tm = datetime.combine(d, datetime.min.time(), KST).replace(hour=h)
             if tm <= t:
-                return tm
-    raise RuntimeError("unreachable")
+                out.append(tm)
+    return out[:4]
 
 
 def fetch_mid(now: datetime) -> dict[date, dict]:
-    tm = latest_mid_tmfc(now)
-    tmfc = tm.strftime("%Y%m%d%H%M")
-    land = api("MidFcstInfoService/getMidLandFcst", dict(regId=MID_LAND_REG, tmFc=tmfc))[0]
-    ta = api("MidFcstInfoService/getMidTa", dict(regId=MID_TA_REG, tmFc=tmfc))[0]
+    for tm in mid_tmfc_candidates(now):
+        tmfc = tm.strftime("%Y%m%d%H%M")
+        land = api("MidFcstInfoService/getMidLandFcst", dict(regId=MID_LAND_REG, tmFc=tmfc), allow_nodata=True)
+        ta = api("MidFcstInfoService/getMidTa", dict(regId=MID_TA_REG, tmFc=tmfc), allow_nodata=True)
+        if land and ta:
+            land, ta = land[0], ta[0]
+            break
+        print(f"  중기예보 {tmfc} 발표분 아직 없음 → 이전 발표 사용")
+    else:
+        sys.exit("중기예보: 최근 발표분을 찾지 못했습니다.")
     out = {}
     for n in range(3, 11):
         d = tm.date() + timedelta(days=n)

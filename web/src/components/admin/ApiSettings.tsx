@@ -104,6 +104,47 @@ function Field({ row, models }: { row: SettingRow; models: string[] }) {
   );
 }
 
+/** 고객 계정으로 전환할 때 새로 신청·승인받아야 하는 목록. 연결 시험 결과가 있으면 항목별 상태 표시 */
+function Requirements({ p, services, lastMsg }: { p: Provider; services?: TestResult["services"]; lastMsg: string | null }) {
+  const stateOf = (check?: string): boolean | null => {
+    if (!check) return null;
+    const fresh = services?.find((s) => s.service === check);
+    if (fresh) return fresh.ok;
+    const m = lastMsg?.split(" / ").find((x) => x.includes(`${check}:`));
+    return m ? m.includes(`${check}: 정상`) : null;
+  };
+  return (
+    <div className="mt-4 rounded-xl border border-dashed border-hairline px-3 py-2.5">
+      <p className="text-[11px] font-bold text-ink">
+        고객 계정 전환 시 신청·승인 필요 {p.requirements.length > 1 && <span className="font-normal text-ink-2">({p.requirements.length}개 — 각각 따로 활용신청)</span>}
+      </p>
+      <ul className="mt-1.5 space-y-1.5">
+        {p.requirements.map((r) => {
+          const ok = stateOf(r.check);
+          return (
+            <li key={r.name} className="flex gap-2 text-[11px] leading-snug">
+              <span aria-hidden className="w-4 shrink-0 text-center">{ok === true ? "✅" : ok === false ? "⚠️" : "•"}</span>
+              <span className="min-w-0">
+                {r.url ? (
+                  <a href={r.url} target="_blank" rel="noreferrer" className="font-semibold text-indigo-700 underline-offset-2 hover:underline dark:text-indigo-300">
+                    {r.name} ↗
+                  </a>
+                ) : (
+                  <span className="font-semibold text-ink">{r.name}</span>
+                )}
+                <span className="text-ink-2"> — {r.usedFor}</span>
+                {ok === false && <span className="font-semibold text-rose-700 dark:text-rose-300"> · 현재 키로 미승인</span>}
+                {r.api && <span className="block font-mono text-[10px] text-ink-2">{r.api}</span>}
+                {r.caution && <span className="block text-amber-800 dark:text-amber-200">※ {r.caution}</span>}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 function ProviderCard({ p, rows }: { p: Provider; rows: SettingRow[] }) {
   const [result, setResult] = useState<TestResult | null>(null);
   const [pending, start] = useTransition();
@@ -144,6 +185,8 @@ function ProviderCard({ p, rows }: { p: Provider; rows: SettingRow[] }) {
         </button>
       </header>
 
+      <Requirements p={p} services={result?.services} lastMsg={main?.last_check_msg ?? null} />
+
       <div className="mt-4 space-y-3">
         {rows.map((r) => (
           <Field key={r.name} row={r} models={result?.models ?? []} />
@@ -178,6 +221,11 @@ function ProviderCard({ p, rows }: { p: Provider; rows: SettingRow[] }) {
 export function ApiSettings({ rows }: { rows: SettingRow[] }) {
   return (
     <div className="mt-4 space-y-4">
+      <p className="rounded-xl bg-indigo-500/5 px-3 py-2.5 text-xs leading-relaxed text-ink-2 ring-1 ring-indigo-500/20">
+        <b className="text-ink">고객 계정으로 바꿀 때:</b> 지금 키는 개발용(개인 명의)입니다. 고객 명의로 각 사이트에 가입한 뒤 카드마다 있는
+        ‘신청·승인 필요’ 목록을 <b className="text-ink">모두</b> 신청하고, 승인되면 새 키를 저장 → 연결 시험으로 전부 ✅인지 확인하세요.
+        공공데이터포털은 키가 하나여도 서비스마다 활용신청이 따로 필요합니다 (승인 반영까지 보통 1~2시간).
+      </p>
       {PROVIDERS.map((p) => (
         <ProviderCard key={p.id} p={p} rows={p.names.map((n) => rows.find((r) => r.name === n)).filter((r): r is SettingRow => !!r)} />
       ))}

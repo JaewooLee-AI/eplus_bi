@@ -10,7 +10,20 @@ export type Provider = {
   usedBy: string[];
   names: string[]; // api_settings.name
   note?: string;
+  /** 고객 계정으로 바꿀 때 새로 신청·승인받아야 하는 항목 (헷갈리지 않도록 정확한 이름) */
+  requirements: Requirement[];
 };
+
+export type Requirement = {
+  name: string; // 신청 화면에 보이는 정확한 이름
+  url?: string;
+  api?: string; // 호출하는 API 경로 (비슷한 이름의 다른 서비스와 구분)
+  usedFor: string;
+  check?: string; // 연결 시험 결과의 서비스 이름 (상태 표시용)
+  caution?: string;
+};
+
+const dg = (id: string) => `https://www.data.go.kr/data/${id}/openapi.do`;
 
 export const PROVIDERS: Provider[] = [
   {
@@ -21,6 +34,20 @@ export const PROVIDERS: Provider[] = [
     applyLabel: "공공데이터포털",
     usedBy: ["날씨 분석·수요 예측 (기상청 관측·예보)", "상권 (상가정보·아파트 실거래가)"],
     names: ["DATA_GO_KR_KEY"],
+    requirements: [
+      { name: "기상청_지상(종관, ASOS) 일자료 조회서비스", url: dg("15059093"), api: "1360000/AsosDalyInfoService", usedFor: "날씨 분석 · 예측 모델 학습 (과거 관측)", check: "기상청 ASOS 일자료 (관측 날씨)" },
+      { name: "기상청_단기예보 조회서비스", url: dg("15084084"), api: "1360000/VilageFcstInfoService_2.0", usedFor: "수요 예측 — 오늘~3일 뒤 날씨", check: "기상청 단기예보" },
+      { name: "기상청_중기예보 조회서비스", url: dg("15059468"), api: "1360000/MidFcstInfoService", usedFor: "수요 예측 — 4~10일 뒤 날씨", check: "기상청 중기예보" },
+      { name: "소상공인시장진흥공단_상가(상권)정보_API", url: dg("15012005"), api: "B553077/api/open/sdsc2", usedFor: "상권 — 경쟁 점포", check: "소상공인 상가(상권)정보" },
+      {
+        name: "국토교통부_아파트 매매 실거래가 상세 자료",
+        url: dg("15126468"),
+        api: "1613000/RTMSDataSvcAptTradeDev",
+        usedFor: "상권 — 아파트 시세 (소득 수준 대용)",
+        check: "국토교통부 아파트 매매 실거래가 (상세)",
+        caution: "‘상세 자료’로 신청 — 이름이 비슷한 ‘아파트 매매 실거래가 자료’(기본)와 다른 서비스입니다.",
+      },
+    ],
   },
   {
     id: "sgis",
@@ -30,6 +57,9 @@ export const PROVIDERS: Provider[] = [
     applyLabel: "SGIS 개발지원센터",
     usedBy: ["상권 (인구·연령·1인 가구)"],
     names: ["SGIS_SERVICE_ID", "SGIS_SECRET_KEY"],
+    requirements: [
+      { name: "SGIS 개발지원센터 회원가입 → 인증키 신청 (서비스 ID·보안 Key)", url: "https://sgis.mods.go.kr/developer/", usedFor: "상권 — 인구·연령·가구 (서비스별 승인은 없음)" },
+    ],
   },
   {
     id: "kamis",
@@ -39,6 +69,9 @@ export const PROVIDERS: Provider[] = [
     applyLabel: "KAMIS Open-API",
     usedBy: ["상권·시세 (신선 품목 시세·평년 대비)"],
     names: ["KAMIS_CERT_KEY", "KAMIS_CERT_ID"],
+    requirements: [
+      { name: "KAMIS Open-API 이용 신청 (인증키 cert_key · 요청자 ID cert_id)", url: "https://www.kamis.or.kr/customer/reference/openapi_list.do", usedFor: "상권·시세 — 신선 품목 소매가", caution: "법인(고객사) 명의 신청 권장" },
+    ],
     note: "개인 신청 접수 중 — 발급되면 여기에 입력하고 연결 시험을 눌러 주세요. 개인 발급이 안 되면 공공데이터포털의 KAMIS 가격 API로 대체합니다.",
   },
   {
@@ -49,6 +82,9 @@ export const PROVIDERS: Provider[] = [
     applyLabel: "Google AI Studio",
     usedBy: ["(예정) 점장 알림 문구·예측 설명"],
     names: ["GEMINI_API_KEY", "GEMINI_MODEL"],
+    requirements: [
+      { name: "Google AI Studio API 키 (고객 Google 계정)", url: "https://aistudio.google.com/apikey", usedFor: "(예정) 알림 문구·설명", caution: "운영 사용 시 결제 계정 연결 — 무료 등급은 입력 내용이 모델 개선에 쓰일 수 있습니다." },
+    ],
   },
 ];
 

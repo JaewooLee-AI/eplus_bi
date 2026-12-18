@@ -4,9 +4,12 @@
  "status": {
   "stores": "소상공인시장진흥공단 상가(상권)정보 202609",
   "population": "SGIS 총조사 2025",
-  "apt": "not_registered"
+  "apt": "ok"
  },
- "aptPeriod": null,
+ "aptPeriod": {
+  "from": "202512",
+  "to": "202611"
+ },
  "stores": [
   {
    "code": "PN",
@@ -757,7 +760,11 @@
     "agedIndex": 135.7,
     "employees": null
    },
-   "apt": null
+   "apt": {
+    "deals": 698,
+    "medianPerM2": 5063160,
+    "medianPrice84": 425305438
+   }
   },
   {
    "code": "HP",
@@ -1643,7 +1650,11 @@
     "agedIndex": 122.2,
     "employees": null
    },
-   "apt": null
+   "apt": {
+    "deals": 734,
+    "medianPerM2": 5664521,
+    "medianPrice84": 475819793
+   }
   },
   {
    "code": "TG",
@@ -2250,7 +2261,11 @@
     "agedIndex": 360.4,
     "employees": null
    },
-   "apt": null
+   "apt": {
+    "deals": 307,
+    "medianPerM2": 5887146,
+    "medianPrice84": 494520245
+   }
   }
  ]
 }

@@ -76,8 +76,14 @@ class NotRegistered(Exception):
 def call(url: str, params: dict) -> dict:
     q = urllib.parse.urlencode({"serviceKey": KEY, **params})
     try:
-        with urllib.request.urlopen(f"{url}?{q}", timeout=60) as r:
-            body = r.read().decode("utf-8", "replace")
+        for attempt in range(2):  # 공공 API 일시 지연 대비 1회 재시도
+            try:
+                with urllib.request.urlopen(f"{url}?{q}", timeout=60) as r:
+                    body = r.read().decode("utf-8", "replace")
+                break
+            except (TimeoutError, urllib.error.URLError) as e:
+                if isinstance(e, urllib.error.HTTPError) or attempt == 1:
+                    raise
     except urllib.error.HTTPError as e:
         body = e.read().decode("utf-8", "replace")
         if "NOT_REGISTERED" in body or "등록되지 않은" in body:
@@ -227,7 +233,7 @@ def population() -> dict[str, dict]:
 
 
 # ---------------------------------------------------------------- 3) 아파트 실거래가
-APT = "https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade"
+APT = "https://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev"
 
 
 def apt_prices() -> dict:
