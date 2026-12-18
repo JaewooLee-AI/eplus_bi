@@ -1,6 +1,6 @@
 """기상청 ASOS 일자료(실제 날씨) 수집.
 
-.env 에 필요한 값: ASOS_ENDPOINT, ASOS_API_KEY (공공데이터포털 AsosDalyInfoService)
+.env 에 필요한 값: ASOS_API_KEY (ASOS_ENDPOINT 는 생략 가능) (공공데이터포털 AsosDalyInfoService)
 DB 반영 시 추가로: SUPABASE_URL, SUPABASE_service_role
 
     python3 scripts/fetch_weather.py                       # 2024-11-01 ~ 어제 → data/demo/weather_daily.csv
@@ -46,10 +46,10 @@ def kst_yesterday() -> date:
 
 
 def fetch(station: int, start: date, end: date) -> list[dict]:
-    ep = (os.environ.get("ASOS_ENDPOINT") or "").rstrip("/")
+    ep = (os.environ.get("ASOS_ENDPOINT") or "https://apis.data.go.kr/1360000/AsosDalyInfoService").rstrip("/")
     key = os.environ.get("ASOS_API_KEY") or ""
-    if not ep or not key:
-        sys.exit(".env 에 ASOS_ENDPOINT 와 ASOS_API_KEY 가 필요합니다.")
+    if not key:
+        sys.exit(".env 에 ASOS_API_KEY 가 필요합니다.")
     rows: list[dict] = []
     s = start
     while s <= end:

@@ -9,6 +9,7 @@ import {
   IconReconcile,
   IconShieldAlert,
   IconStore,
+  IconTrendUp,
   IconUpload,
   IconUsers,
   IconVendors,
@@ -20,6 +21,7 @@ const NAV = [
   { href: "/finance", label: "경리 업무", icon: IconFinance },
   { href: "/store", label: "지점 현황", icon: IconStore },
   { href: "/weather", label: "날씨 분석", icon: IconWeather },
+  { href: "/forecast", label: "수요 예측", icon: IconTrendUp },
 ];
 const RECON_NAV = { href: "/reconcile", label: "대사 업무", icon: IconReconcile };
 const VENDOR_NAV = { href: "/vendors", label: "매입처·고정비", icon: IconVendors };
@@ -34,7 +36,7 @@ export function TopBar({
   asOf,
   showNav = true,
 }: {
-  active: "/" | "/finance" | "/reconcile" | "/vendors" | "/fixed-costs" | "/store" | "/weather" | "/upload" | "/admin/users";
+  active: "/" | "/finance" | "/reconcile" | "/vendors" | "/fixed-costs" | "/store" | "/weather" | "/forecast" | "/upload" | "/admin/users";
   name: string;
   role?: string;
   asOf: string | null;

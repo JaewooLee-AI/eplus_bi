@@ -1,0 +1,40 @@
+# 매일 아침 날씨 관측·예보 수집 → 대분류 수요예측 갱신
+#  - 06:40 KST: 단기예보 05시 발표, 중기예보 06시 발표 이후
+#  - 필요한 저장소 Secrets: ASOS_API_KEY(공공데이터포털 인증키), SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+#  - 수동 실행: Actions → daily-forecast → Run workflow
+name: daily-forecast
+
+on:
+  schedule:
+    - cron: "40 21 * * *"   # UTC 21:40 = KST 06:40
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-forecast
+  cancel-in-progress: false
+
+jobs:
+  forecast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ASOS_API_KEY: ${{ secrets.ASOS_API_KEY }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      TZ: Asia/Seoul
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pandas numpy python-dotenv
+      - name: 날씨 관측 (최근 7일)
+        run: python scripts/fetch_weather.py --start "$(date -d '7 days ago' +%F)" --upload
+      - name: 날씨 예보 (단기·중기)
+        continue-on-error: true   # 예보가 실패해도 평년 날씨로 예측은 계속
+        run: python scripts/fetch_forecast.py
+      - name: 수요예측
+        run: python scripts/run_forecast.py
