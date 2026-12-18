@@ -10,6 +10,7 @@ import { NoAccess, TopBar } from "@/components/ui/TopBar";
 import { IconBell } from "@/components/ui/Icons";
 import type { CatDay } from "@/components/ordering/OrderingSimulator";
 import { MarkdownBoard } from "@/components/markdown/MarkdownBoard";
+import { loadPriceSignals } from "@/lib/price-signals";
 
 export const metadata: Metadata = { title: "마감 세일·알림 · E플러스마트 BI" };
 
@@ -73,6 +74,7 @@ async function MarkdownView({ searchParams }: { searchParams: Promise<{ store?: 
   const dates = d.total.slice(0, SIM_DAYS).map((x) => x.date);
   const month = Number((dates[0] ?? d.run.from).slice(5, 7));
   const items = itemsForMonth(month);
+  const prices = await loadPriceSignals(supabase);
 
   return (
     <>
@@ -114,7 +116,7 @@ async function MarkdownView({ searchParams }: { searchParams: Promise<{ store?: 
         매일 아침 수요 예측이 갱신되면, 오늘 마감 세일 후보와 내일 발주 조정을 점장에게 보낼 알림 문구로 정리합니다.
       </p>
 
-      <MarkdownBoard storeCode={store} storeName={STORE_NAME[store]} items={items} cats={cats} weather={d.weather.filter((w) => dates.includes(w.date))} />
+      <MarkdownBoard storeCode={store} storeName={STORE_NAME[store]} items={items} cats={cats} weather={d.weather.filter((w) => dates.includes(w.date))} prices={prices} />
     </>
   );
 }

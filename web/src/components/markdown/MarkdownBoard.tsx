@@ -5,6 +5,7 @@ import { StatTile } from "@/components/ui/Card";
 import { buildItems, type CatDay } from "@/components/ordering/OrderingSimulator";
 import type { DayWeather } from "@/lib/forecast-data";
 import type { FreshItem } from "@/lib/fresh-items";
+import type { PriceSignals } from "@/lib/price-signals";
 import { krw, mmdd, pct, signedPct, won } from "@/lib/format";
 
 const money = (n: number) => (Math.abs(n) >= 1e4 ? krw(n) : won(n));
@@ -33,9 +34,9 @@ function wLabel(w?: DayWeather) {
 type Cand = { item: SimItem; snap: Snapshot; plan: MarkdownPlan; time: string };
 
 export function MarkdownBoard({
-  storeCode, storeName, items, cats, weather,
+  storeCode, storeName, items, cats, weather, prices,
 }: {
-  storeCode: string; storeName: string; items: FreshItem[]; cats: Record<string, CatDay[]>; weather: DayWeather[];
+  storeCode: string; storeName: string; items: FreshItem[]; cats: Record<string, CatDay[]>; weather: DayWeather[]; prices: PriceSignals;
 }) {
   const [safety, setSafety] = useState(0.15);
   const SAFETY = useDeferredValue(safety);
@@ -90,6 +91,24 @@ export function MarkdownBoard({
   if (cold) tips.push({ tag: "한파", text: `${day(cold)} ${wLabel(wBy.get(cold))} → 국거리·전골 재료 묶음 행사 (한우 국거리 + 배추 + 대파)` });
   const payday = dates.find((d) => [10, 25].includes(Number(d.slice(8, 10))));
   if (payday) tips.push({ tag: "급여일", text: `${day(payday)} 급여일 → 정육 프리미엄(한우·소불고기) 진열 확대` });
+  // 시세 (KAMIS, 평년 대비 ±20%) — 이번 달 취급 품목만
+  const moved = simItems
+    .map((it) => ({ it, p: prices.items[it.code] }))
+    .filter((x) => x.p?.flag && x.p.vsNormal != null)
+    .sort((a, b) => Math.abs(b.p!.vsNormal!) - Math.abs(a.p!.vsNormal!));
+  const short = (n: string) => n.replace(/\s+\d\S*$/, ""); // "배추 1포기" → "배추"
+  const priceDown = moved.filter((x) => x.p!.flag === "down");
+  const priceUp = moved.filter((x) => x.p!.flag === "up");
+  if (priceDown.length)
+    tips.push({
+      tag: "시세",
+      text: `${priceDown.slice(0, 3).map((x) => `${short(x.it.name)}(평년 ${signedPct(x.p!.vsNormal!, 0)})`).join(", ")} 시세 하락 → 매입가 낮을 때 전단·행사, 발주 여유 있게`,
+    });
+  if (priceUp.length)
+    tips.push({
+      tag: "시세",
+      text: `${priceUp.slice(0, 3).map((x) => `${short(x.it.name)}(평년 ${signedPct(x.p!.vsNormal!, 0)})`).join(", ")} 시세 상승 → 판가 점검·대체 품목, 마감 할인은 보수적으로`,
+    });
   for (const c of catDiff.filter((c) => Math.abs(c.diff) >= 0.1)) {
     tips.push({
       tag: "수요",
@@ -125,7 +144,7 @@ export function MarkdownBoard({
     if (tips.length) {
       L.push("");
       L.push("■ 제안");
-      for (const t of tips.filter((t) => t.tag !== "수요").slice(0, 3)) L.push(`· ${t.text}`);
+      for (const t of tips.filter((t) => t.tag !== "수요").slice(0, 4)) L.push(`· ${t.text}`);
     }
     L.push("");
     L.push("자세히: BI > 마감·알림");
@@ -183,6 +202,18 @@ export function MarkdownBoard({
                   <tr key={c.item.code} className="border-b border-hairline/60 last:border-0">
                     <td className="px-3 py-2 font-medium whitespace-nowrap text-ink">
                       {c.item.name} <span className="text-ink-2">· {CAT_NAME[c.item.cat]} · 유통 {c.item.shelf}일</span>
+                      {prices.items[c.item.code]?.flag && (
+                        <span
+                          title="KAMIS 소매가 평년 대비"
+                          className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold ring-1 ${
+                            prices.items[c.item.code]!.flag === "up"
+                              ? "bg-rose-500/10 text-rose-700 ring-rose-500/30 dark:text-rose-300"
+                              : "bg-emerald-500/10 text-emerald-700 ring-emerald-500/30 dark:text-emerald-300"
+                          }`}
+                        >
+                          시세 {signedPct(prices.items[c.item.code]!.vsNormal ?? 0, 0)}
+                        </span>
+                      )}
                     </td>
                     <td className="px-2 py-2 text-right text-ink">{c.snap.expiring} / {c.snap.onHand}</td>
                     <td className="px-2 py-2 text-right text-ink-2">{c.snap.eveningDemand.toFixed(1)}</td>
@@ -234,7 +265,7 @@ export function MarkdownBoard({
       <p className="mt-4 text-[11px] leading-relaxed text-ink-2">
         <b>계산 방법</b> · 실제 재고 연동 전이라 오늘 오후 재고는 기존 발주 방식(평소 판매 +{pct(SAFETY, 0)}, 위 슬라이더)으로 며칠 운영한 가상 상태로 재현합니다 (오후까지 하루 수요의 65% 판매).
         저녁 손님은 재고 비율대로 마감 상품을 집고, 할인율 1%p 당 남는 상품이 {MD_LIFT}% 더 팔리며 (30% 할인 → {pct(MD_LIFT * 0.3, 0)}), 신선 상품 손님 일부(할인율 × 50%)가 할인 상품으로 옮겨간다고 가정합니다.
-        내일 발주 조정은 신선 발주 시뮬레이터(S3)의 AI 권장값입니다.
+        내일 발주 조정은 신선 발주 시뮬레이터(S3)의 AI 권장값입니다. 시세 제안은 KAMIS 소매가가 평년보다 20% 넘게 오르거나 내린 품목입니다 ({prices.collectedOn ?? "–"} 수집).
       </p>
     </>
   );

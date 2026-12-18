@@ -6,6 +6,7 @@ import { getViewer, EXEC_ROLES } from "@/lib/viewer";
 import { getForecastData, type DayWeather } from "@/lib/forecast-data";
 import { itemsForMonth, FRESH_CATS } from "@/lib/fresh-items";
 import { STORES, STORE_NAME } from "@/lib/stores";
+import { loadPriceSignals } from "@/lib/price-signals";
 import { NoAccess, TopBar } from "@/components/ui/TopBar";
 import { IconBasket } from "@/components/ui/Icons";
 import { OrderingSimulator, type CatDay, type DayNote } from "@/components/ordering/OrderingSimulator";
@@ -83,6 +84,7 @@ async function OrderingView({ searchParams }: { searchParams: Promise<{ store?: 
   const notes: DayNote[] = dates.map((date) => ({ date, label: weatherLabel(wBy.get(date)) }));
   const month = Number((dates[0] ?? d.run.from).slice(5, 7));
   const items = itemsForMonth(month);
+  const prices = await loadPriceSignals(supabase);
 
   return (
     <>
@@ -125,7 +127,7 @@ async function OrderingView({ searchParams }: { searchParams: Promise<{ store?: 
         같은 수요 시나리오에서 비교합니다. 실제 도입 시 고객 품목 마스터와 품목별 판매·폐기 기록으로 바꿉니다.
       </p>
 
-      <OrderingSimulator storeName={STORE_NAME[store]} items={items} cats={cats} notes={notes} />
+      <OrderingSimulator storeName={STORE_NAME[store]} items={items} cats={cats} notes={notes} prices={prices} />
     </>
   );
 }

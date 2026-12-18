@@ -7,6 +7,7 @@ import { StatTile } from "@/components/ui/Card";
 import type { FreshItem } from "@/lib/fresh-items";
 import { krw, mmdd, pct, signedPct } from "@/lib/format";
 import { simulateItem, sumOutcomes, type ItemResult, type SimItem, type SimParams } from "@/lib/order-sim";
+import type { PriceSignal, PriceSignals } from "@/lib/price-signals";
 
 export type CatDay = { date: string; pred: number; lo: number; hi: number; baseline: number | null };
 export type DayNote = { date: string; label: string }; // 날씨·요일 표시
@@ -54,6 +55,49 @@ function Slider({
   );
 }
 
+function priceNote(p?: PriceSignal): string | null {
+  if (!p?.flag || p.vsNormal == null) return null;
+  return p.flag === "up"
+    ? `시세 평년 ${signedPct(p.vsNormal, 0)} → 매입가 확인·판가 점검, 대체 품목 검토`
+    : `시세 평년 ${signedPct(p.vsNormal, 0)} → 행사 시 수요 늘 수 있어 진열 여유`;
+}
+
+/** 시세 칸: 평년 대비 (등락 색) + 1주 전 대비 */
+function PriceCell({ p }: { p?: PriceSignal }) {
+  if (!p) return <span className="text-ink-2">–</span>;
+  const tone = p.flag === "up" ? "text-rose-700 dark:text-rose-300" : p.flag === "down" ? "text-emerald-700 dark:text-emerald-300" : "text-ink";
+  return (
+    <span title={`KAMIS ${p.label} ${p.day.toLocaleString()}원 (${p.region ?? ""} ${p.surveyDate})`}>
+      <span className={`font-semibold ${tone}`}>{p.vsNormal == null ? "–" : signedPct(p.vsNormal, 0)}</span>
+      {p.vsWeek != null && <span className="block text-[10px] text-ink-2">1주 {signedPct(p.vsWeek, 0)}</span>}
+    </span>
+  );
+}
+
+/** 이번 달 품목 중 평년 대비 ±20% 넘게 움직인 시세 */
+function PriceSummary({ prices, names }: { prices: PriceSignals; names: Map<string, string> }) {
+  const list = [...names.keys()].map((c) => prices.items[c]).filter((p): p is PriceSignal => !!p?.flag);
+  const up = list.filter((p) => p.flag === "up").sort((a, b) => (b.vsNormal ?? 0) - (a.vsNormal ?? 0));
+  const down = list.filter((p) => p.flag === "down").sort((a, b) => (a.vsNormal ?? 0) - (b.vsNormal ?? 0));
+  const fmt = (ps: PriceSignal[]) => ps.map((p) => `${names.get(p.code)} ${signedPct(p.vsNormal ?? 0, 0)}`).join(", ");
+  if (!Object.keys(prices.items).length) return null;
+  return (
+    <div className="mt-3 rounded-xl border border-hairline bg-surface-2/50 px-3 py-2.5 text-xs">
+      <p className="font-semibold text-ink">
+        시세 (KAMIS 소매가, 평년 대비) <span className="font-normal text-ink-2">· {prices.collectedOn} 수집</span>
+      </p>
+      {!up.length && !down.length && <p className="mt-1 text-ink-2">평년보다 20% 넘게 움직인 품목 없음</p>}
+      {up.length > 0 && (
+        <p className="mt-1 text-ink"><b className="text-rose-700 dark:text-rose-300">오름</b> {fmt(up)} → 매입가 확인·판가 점검, 대체 품목 검토</p>
+      )}
+      {down.length > 0 && (
+        <p className="mt-0.5 text-ink"><b className="text-emerald-700 dark:text-emerald-300">내림</b> {fmt(down)} → 전단·행사 후보 (마감·알림 화면 제안과 같음)</p>
+      )}
+      <p className="mt-1 text-[11px] text-ink-2">시세는 참고 정보입니다 · 위 원가/판가는 가정값이라 AI 발주 계산에는 시세를 넣지 않았습니다 (실제 도입 시 매입 원가와 연결)</p>
+    </div>
+  );
+}
+
 function reason(r: ItemResult, notes: DayNote[]): string {
   const { mu, base } = r.tomorrow;
   const diff = base ? mu / base - 1 : 0;
@@ -68,9 +112,9 @@ function reason(r: ItemResult, notes: DayNote[]): string {
 }
 
 export function OrderingSimulator({
-  storeName, items, cats, notes,
+  storeName, items, cats, notes, prices,
 }: {
-  storeName: string; items: FreshItem[]; cats: Record<string, CatDay[]>; notes: DayNote[];
+  storeName: string; items: FreshItem[]; cats: Record<string, CatDay[]>; notes: DayNote[]; prices: PriceSignals;
 }) {
   const t = useChartTokens();
   const [mdDiscount, setMdDiscount] = useState(0.5);
@@ -174,12 +218,14 @@ export function OrderingSimulator({
         <p className="mt-0.5 text-xs text-ink-2">
           수량 = 아침 진열 목표(재고 포함) · 실제 발주는 여기서 전날 남은 재고를 뺀 만큼 · AI 권장은 남았을 때 손해(원가 − 마감 회수액)와 모자랄 때 손해(놓친 마진)를 7일 시뮬레이션으로 맞춘 수준
         </p>
+        <PriceSummary prices={prices} names={new Map(results.map((r) => [r.item.code, r.item.name]))} />
         <div className="mt-3 overflow-x-auto rounded-xl border border-hairline">
-          <table className="tabular w-full min-w-[820px] text-xs">
+          <table className="tabular w-full min-w-[880px] text-xs">
             <thead className="bg-surface-2 text-ink-2">
               <tr className="border-b border-hairline">
                 <th className="px-3 py-2 text-left font-semibold">품목</th>
                 <th className="px-2 py-2 text-right font-semibold">원가/판가</th>
+                <th className="px-2 py-2 text-right font-semibold" title="KAMIS 소매가 평년 대비 · 1주 전 대비">시세</th>
                 <th className="px-2 py-2 text-right font-semibold">유통</th>
                 <th className="px-2 py-2 text-right font-semibold">평소 판매</th>
                 <th className="px-2 py-2 text-right font-semibold">예측 수요</th>
@@ -195,7 +241,7 @@ export function OrderingSimulator({
                 if (!rs.length) return null;
                 return [
                   <tr key={c} className="bg-surface-2/60">
-                    <td colSpan={9} className="px-3 py-1.5 text-[11px] font-bold text-ink-2">{CAT_NAME[c]}</td>
+                    <td colSpan={10} className="px-3 py-1.5 text-[11px] font-bold text-ink-2">{CAT_NAME[c]}</td>
                   </tr>,
                   ...rs.map((r) => {
                     const d = r.tomorrow.ai - r.tomorrow.current;
@@ -203,6 +249,7 @@ export function OrderingSimulator({
                       <tr key={r.item.code} className="border-b border-hairline/60 last:border-0">
                         <td className="px-3 py-2 font-medium whitespace-nowrap text-ink">{r.item.name} <span className="text-ink-2">{r.item.unit}</span></td>
                         <td className="px-2 py-2 text-right text-ink-2">{r.item.cost.toLocaleString()}/{r.item.price.toLocaleString()}</td>
+                        <td className="px-2 py-2 text-right"><PriceCell p={prices.items[r.item.code]} /></td>
                         <td className="px-2 py-2 text-right text-ink-2">{r.item.shelf}일</td>
                         <td className="px-2 py-2 text-right text-ink-2">{Math.round(r.tomorrow.base)}</td>
                         <td className="px-2 py-2 text-right text-ink">{Math.round(r.tomorrow.mu)}</td>
@@ -211,7 +258,14 @@ export function OrderingSimulator({
                         <td className={`px-2 py-2 text-right font-semibold ${d > 0 ? "text-emerald-700 dark:text-emerald-300" : d < 0 ? "text-rose-700 dark:text-rose-300" : "text-ink-2"}`}>
                           {d > 0 ? `+${d}` : d}
                         </td>
-                        <td className="px-3 py-2 text-ink-2">{reason(r, notes)}</td>
+                        <td className="px-3 py-2 text-ink-2">
+                          {reason(r, notes)}
+                          {priceNote(prices.items[r.item.code]) && (
+                            <span className={`block ${prices.items[r.item.code]?.flag === "up" ? "text-rose-700 dark:text-rose-300" : "text-emerald-700 dark:text-emerald-300"}`}>
+                              {priceNote(prices.items[r.item.code])}
+                            </span>
+                          )}
+                        </td>
                       </tr>
                     );
                   }),
