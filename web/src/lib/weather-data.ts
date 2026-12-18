@@ -8,7 +8,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  *  → 요일·계절 효과를 걷어내고 날씨만의 차이를 본다.
  *  공휴일과 설·추석 직전 10일(명절 특수)은 비교에서 뺀다.
  */
-export const WEATHER_STATION = 108; // 서울 (남양주에 ASOS 관측소 없음)
+export const WEATHER_STATION = 108; // 서울 (남양주·광주에 ASOS 관측소 없음)
 
 export type Weather = {
   date: string;

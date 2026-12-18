@@ -166,7 +166,7 @@ async function Dashboard() {
           title="지점별 영업이익률"
           subtitle="월별 · 완료월 기준"
           table={{
-            columns: ["월", "평내점", "호평점", "퇴계원점"],
+            columns: ["월", "평내점", "광주점", "퇴계원점"],
             rows: fullMonths.map((m) => [
               ym(m),
               ...["PN", "HP", "TG"].map((s) => {
@@ -183,7 +183,7 @@ async function Dashboard() {
           title="지점별 월 매출"
           subtitle="POS 총매출 · 완료월 기준"
           table={{
-            columns: ["월", "평내점", "호평점", "퇴계원점"],
+            columns: ["월", "평내점", "광주점", "퇴계원점"],
             rows: fullMonths.map((m) => [
               ym(m),
               ...["PN", "HP", "TG"].map((s) => krw(d.pnl.find((p) => p.month === m && p.store_code === s)?.sales)),

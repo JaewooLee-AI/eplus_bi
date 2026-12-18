@@ -2,7 +2,7 @@
 //   node scripts/make-card-samples.mts   →  ../data/samples/카드_*.xlsx, *.csv
 // 1) 승인내역(일자별 집계) 엑셀: 평내 12/10~12/16 — 12/15까지 DB와 동일, 12/16 8개 카드사 신규
 //    (12/16 순승인 합계 = POS 시험 파일의 12/16 카드매출 11,744,694)
-// 2) 승인내역(건별) CSV: 호평 12/16 하루치 거래 — 화면에서 승인일·카드사별로 합쳐짐 (취소 몇 건 포함)
+// 2) 승인내역(건별) CSV: 광주 12/16 하루치 거래 — 화면에서 승인일·카드사별로 합쳐짐 (취소 몇 건 포함)
 // 3) 정산(입금)내역 엑셀: 평내 매출일 12/10~12/15 — 12/10 등 DB와 같은 건 + 아직 없던 입금분 신규,
 //    12/14 롯데 수수료를 일부러 계약률보다 높게 (경고), 12/17 이후 입금 예정분 포함 (경고)
 // 4) 오류 예시: 정산 매출−수수료≠입금액 1줄, 모르는 카드사(NH농협카드) 1줄
@@ -66,7 +66,7 @@ const apprRows = [...appr, ...new16];
   console.log("✓ 카드_승인내역_평내_20261210-20261216.xlsx", apprRows.length, "건 (12/16 순승인", TARGET, ")");
 }
 
-/* 2) 승인내역 (건별) — 호평 12/16 */
+/* 2) 승인내역 (건별) — 광주 12/16 */
 let seed = 20261216;
 const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
 const lines: string[] = ["승인일시,가맹점명,카드사,카드번호,승인번호,구분,금액"];
@@ -80,13 +80,13 @@ for (const co of CO) {
     const t = `${D} ${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
     const card = `${4000 + Math.floor(rnd() * 5000)}-****-****-${1000 + Math.floor(rnd() * 8999)}`;
     const no = String(10000000 + Math.floor(rnd() * 89999999));
-    lines.push([t, "E플러스마트 호평점", NAME[co], card, no, "승인", amt].join(","));
+    lines.push([t, "E플러스마트 광주점", NAME[co], card, no, "승인", amt].join(","));
     txCount++;
-    if (i % 17 === 5) { lines.push([t.replace(/:\d\d$/, ":59"), "E플러스마트 호평점", NAME[co], card, no, "취소", -amt].join(",")); txCount++; }
+    if (i % 17 === 5) { lines.push([t.replace(/:\d\d$/, ":59"), "E플러스마트 광주점", NAME[co], card, no, "취소", -amt].join(",")); txCount++; }
   }
 }
-writeFileSync(`${OUT}/카드_승인내역_건별_호평_20261216.csv`, "﻿" + lines.join("\r\n") + "\r\n");
-console.log("✓ 카드_승인내역_건별_호평_20261216.csv", txCount, "줄");
+writeFileSync(`${OUT}/카드_승인내역_건별_광주_20261216.csv`, "﻿" + lines.join("\r\n") + "\r\n");
+console.log("✓ 카드_승인내역_건별_광주_20261216.csv", txCount, "줄");
 
 /* 3) 정산(입금)내역 — 평내 매출일 12/10~12/15 */
 const dow = (d: string) => new Date(d + "T00:00:00Z").getUTCDay();

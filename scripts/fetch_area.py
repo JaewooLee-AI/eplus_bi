@@ -10,7 +10,8 @@ API 키: 설정 > API 설정 (없으면 .env) — 공공데이터포털 인증�
   2) SGIS 총조사 — 행정동 인구·평균 연령·0~14세/15~64세/65세 이상·가구·1인 가구 (매년)
   3) 국토교통부_아파트 매매 실거래가 자료 — 최근 12개월 행정동(법정동) 평균 ㎡당 가격 (소득 수준 대리 지표)
 
-지점은 가상이라 실제 주소가 없다. 각 행정동 소매·음식 점포 좌표의 중앙값을 지점 위치로 쓴다.
+지점 위치: 실제 주소 좌표가 있으면 그 좌표(광주점 = 경기 광주시 벌원길 64-4, SGIS 지오코딩),
+없으면 행정동 소매·음식 점포 좌표의 중앙값을 쓴다 (평내·퇴계원은 아직 가상 위치).
 """
 from __future__ import annotations
 
@@ -36,14 +37,15 @@ OUT = ROOT / "web" / "src" / "data" / "area.json"
 load_dotenv(ROOT / ".env")
 KEY = api_key("DATA_GO_KR_KEY")
 
-SIGUNGU = "41360"  # 남양주시
 STORES = [
-    # 지점코드, 행정동 이름, 행정동 코드(상가정보 8자리), 실거래가 법정동 이름에 들어가는 글자
-    ("PN", "평내동", "41360520", "평내"),
-    ("HP", "호평동", "41360510", "호평"),
-    ("TG", "퇴계원읍", "41360265", "퇴계원"),
+    # 지점코드, 행정동 이름, 행정동 코드(상가정보 8자리), 실거래가 법정동 이름에 들어가는 글자,
+    # 시군구 코드(실거래가 LAWD_CD), 실제 위치 (위도, 경도) — 없으면 행정동 상가 밀집 중심
+    ("PN", "평내동", "41360520", "평내", "41360", None),
+    ("HP", "탄벌동", "41610550", "탄벌", "41610", (37.415535, 127.247504)),  # 광주점: 경기 광주시 벌원길 64-4
+    ("TG", "퇴계원읍", "41360265", "퇴계원", "41360", None),
 ]
-SGIS_CD = {"PN": "31130520", "HP": "31130510", "TG": "31130160"}  # SGIS 행정동 코드 (남양주 31130)
+# SGIS 행정동 코드 (남양주 31130, 광주 31250)
+SGIS_CD = {"PN": "31130520", "HP": "31250570", "TG": "31130160"}
 RADIUS = 1000
 
 # 경쟁 점포 묶음 (상가정보 소분류명 기준)
@@ -128,11 +130,14 @@ def paged(op: str, **p) -> tuple[list[dict], str | None]:
 def area_stores() -> tuple[list[dict], str | None]:
     out = []
     stdr = None
-    for code, dong, adong, _ in STORES:
+    for code, dong, adong, _, _, fixed in STORES:
         inside, stdr = paged("storeListInDong", divId="adongCd", key=adong)
-        pts = [(float(i["lat"]), float(i["lon"])) for i in inside if i.get("indsLclsNm") in ("소매", "음식")]
-        lat = st.median(p[0] for p in pts)
-        lon = st.median(p[1] for p in pts)
+        if fixed:
+            lat, lon = fixed
+        else:
+            pts = [(float(i["lat"]), float(i["lon"])) for i in inside if i.get("indsLclsNm") in ("소매", "음식")]
+            lat = st.median(p[0] for p in pts)
+            lon = st.median(p[1] for p in pts)
         near, _ = paged("storeListInRadius", radius=RADIUS, cx=f"{lon:.6f}", cy=f"{lat:.6f}")
         poi, counts, food, biz = [], Counter(), 0, 0
         for i in near:
@@ -162,6 +167,7 @@ def area_stores() -> tuple[list[dict], str | None]:
             "adongCd": adong,
             "lat": round(lat, 6),
             "lon": round(lon, 6),
+            "exact": bool(fixed),
             "bizInDong": len(inside),
             "biz1km": biz,
             "food1km": food,
@@ -238,28 +244,30 @@ APT = "https://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptT
 
 def apt_prices() -> dict:
     today = datetime.now(timezone(timedelta(hours=9))).date()
-    deals: list[dict] = []
+    deals: dict[str, list[dict]] = {}
     months = []
     for back in range(1, 13):
         y, m = today.year, today.month - back
         while m <= 0:
             y, m = y - 1, m + 12
-        ym = f"{y}{m:02d}"
-        months.append(ym)
-        page = 1
-        while True:
-            d = call(APT, {"LAWD_CD": SIGUNGU, "DEAL_YMD": ym, "numOfRows": 1000, "pageNo": page, "_type": "json"})
-            body = (d.get("response") or {}).get("body") or {}
-            items = (body.get("items") or {}).get("item") or []
-            if isinstance(items, dict):
-                items = [items]
-            deals += items
-            if page * 1000 >= int(body.get("totalCount") or 0):
-                break
-            page += 1
+        months.append(f"{y}{m:02d}")
+    for lawd in sorted({s[4] for s in STORES}):
+        deals[lawd] = []
+        for ym in months:
+            page = 1
+            while True:
+                d = call(APT, {"LAWD_CD": lawd, "DEAL_YMD": ym, "numOfRows": 1000, "pageNo": page, "_type": "json"})
+                body = (d.get("response") or {}).get("body") or {}
+                items = (body.get("items") or {}).get("item") or []
+                if isinstance(items, dict):
+                    items = [items]
+                deals[lawd] += items
+                if page * 1000 >= int(body.get("totalCount") or 0):
+                    break
+                page += 1
     res = {}
-    for code, _, _, ld in STORES:
-        sel = [x for x in deals if ld in str(x.get("umdNm", "")) and str(x.get("cdealType") or "").strip() != "O"]
+    for code, _, _, ld, lawd, _ in STORES:
+        sel = [x for x in deals[lawd] if ld in str(x.get("umdNm", "")) and str(x.get("cdealType") or "").strip() != "O"]
         per = []
         for x in sel:
             amt = float(str(x.get("dealAmount", "0")).replace(",", "")) * 10000  # 만원 → 원

@@ -281,7 +281,7 @@ def gen_cards(pay: pd.DataFrame):
             cnt = max(1, round(amt / (STORE_PARAMS[s]["ticket"] * 1.05 * lognorm(0.05))))
             appr.append(dict(store_code=s, approval_date=d, card_company=co, approval_count=cnt,
                              approval_amount=amt + cancel, cancel_amount=cancel))
-            # 이상: 호평점 삼성카드 2026-09-14 승인분 입금 누락
+            # 이상: 광주점 삼성카드 2026-09-14 승인분 입금 누락
             if s == "HP" and co == "SS" and d == date(2026, 9, 14):
                 continue
             rate = contract_rate(s, co)
@@ -548,7 +548,7 @@ def gen_one_offs(promos: list[dict]):
 # 9. 자금 이동 시뮬레이션 (매출계좌 → 본사 → 결제·급여·세금 계좌)
 # =====================================================================
 FUNDED = {2: "PN", 4: "HP", 6: "TG", HQ_PAYROLL: None, HQ_TAX: None}
-FUND_CP = {2: "이플러스평내매입", 4: "이플러스호평매입", 6: "이플러스퇴계원매입", HQ_PAYROLL: "이플러스급여", HQ_TAX: "이플러스세금"}
+FUND_CP = {2: "이플러스평내매입", 4: "이플러스광주매입", 6: "이플러스퇴계원매입", HQ_PAYROLL: "이플러스급여", HQ_TAX: "이플러스세금"}
 OPENING = {1: 5_000_000, 2: 5_000_000, 3: 5_000_000, 4: 5_000_000, 5: 5_000_000, 6: 5_000_000,
            HQ_MAIN: 0, HQ_PAYROLL: 2_000_000, HQ_TAX: 2_000_000}
 
@@ -661,7 +661,7 @@ def classification_rules():
 
 ANOMALIES = [
     (1, "card_deposit_missing", "HP", date(2026, 9, 14), date(2026, 9, 16),
-     "호평점 삼성카드 2026-09-14 승인분 입금 누락", "승인 대비 정산·입금 없음 (예정일 2026-09-16 경과)"),
+     "광주점 삼성카드 2026-09-14 승인분 입금 누락", "승인 대비 정산·입금 없음 (예정일 2026-09-16 경과)"),
     (2, "card_fee_overcharge", "TG", date(2026, 6, 1), END,
      "퇴계원점 현대카드 수수료 1.75% 적용 (계약 1.45%)", "실수수료율 vs 계약 수수료율 차이 0.3%p"),
     (3, "cash_deposit_shortfall", "TG", date(2026, 8, 3), date(2026, 8, 23),

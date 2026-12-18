@@ -3,7 +3,7 @@
 // 홈택스 「목록조회 → 엑셀 내려받기」 양식을 흉내: 제목·조회조건 줄 + '상호'가 두 번 나오는 머리글
 // 1) 매입 세금계산서 평내 12/01~12/16: 12/15까지 DB와 동일(건너뜀), 12/16 신규 3건 (1건은 미등록 매입처)
 // 2) 매입 계산서(면세) 평내 12/14~12/16: 12/16 신규 4건 (1건은 마이너스 수정계산서)
-// 3) 오류 예시: 합계 불일치 1줄, 같은 승인번호 2번, 호평점 사업자번호 1줄
+// 3) 오류 예시: 합계 불일치 1줄, 같은 승인번호 2번, 광주점 사업자번호 1줄
 import * as fs from "node:fs";
 import { mkdirSync, readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
@@ -78,5 +78,5 @@ write("홈택스_매입계산서_면세_평내_20261214-20261216.xlsx", "매입 
 const bad = taxDb.slice(0, 4).map((i) => line(i, PN, true));
 (bad[1][14] as number) += 1000; // 합계금액만 1,000 큼
 bad.push(line(taxDb[2], PN, true)); // 같은 승인번호
-bad.push(line({ ...taxNew[0], approval_no: ap(D, "tax_invoice") }, HP, true)); // 호평점 계산서
+bad.push(line({ ...taxNew[0], approval_no: ap(D, "tax_invoice") }, HP, true)); // 광주점 계산서
 write("오류예시_홈택스_세금계산서.xlsx", "매입 전자세금계산서 목록조회", TAX_HEAD, bad);

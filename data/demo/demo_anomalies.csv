@@ -1,5 +1,5 @@
 id,anomaly_type,store_code,start_date,end_date,description,expected_detection
-1,card_deposit_missing,HP,2026-09-14,2026-09-16,호평점 삼성카드 2026-09-14 승인분 입금 누락,승인 대비 정산·입금 없음 (예정일 2026-09-16 경과)
+1,card_deposit_missing,HP,2026-09-14,2026-09-16,광주점 삼성카드 2026-09-14 승인분 입금 누락,승인 대비 정산·입금 없음 (예정일 2026-09-16 경과)
 2,card_fee_overcharge,TG,2026-06-01,2026-12-15,퇴계원점 현대카드 수수료 1.75% 적용 (계약 1.45%),실수수료율 vs 계약 수수료율 차이 0.3%p
 3,cash_deposit_shortfall,TG,2026-08-03,2026-08-23,퇴계원점 현금 시재 입금이 POS 현금매출의 약 85%,POS 현금매출 vs 통장 시재입금 누적 차이
 4,delivery_settlement_delay,PN,2026-10-14,2026-10-28,평내점 배달의민족 10/5~10/11 주간 정산 2주 지연,예정 정산일(수)에 입금 없음

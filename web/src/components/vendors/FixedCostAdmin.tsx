@@ -48,7 +48,7 @@ export type FcLog = {
 
 const STORES = [
   { code: "PN", name: "평내점" },
-  { code: "HP", name: "호평점" },
+  { code: "HP", name: "광주점" },
   { code: "TG", name: "퇴계원점" },
   { code: "HQ", name: "본사" },
 ];

@@ -7,7 +7,7 @@
 -- 0. 마스터 / 코드 테이블
 -- ---------------------------------------------------------------------
 create table public.stores (
-  code         text primary key,                 -- PN(평내) HP(호평) TG(퇴계원) HQ(본사)
+  code         text primary key,                 -- PN(평내) HP(광주) TG(퇴계원) HQ(본사)
   name         text not null,
   store_type   text not null check (store_type in ('store', 'hq')),
   biz_no       text,                              -- 가상 사업자번호 (000- 접두)

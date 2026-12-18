@@ -148,7 +148,8 @@ async function AreaView({ searchParams }: { searchParams: Promise<{ store?: stri
       </div>
 
       <p className="mt-3 rounded-xl border border-sky-200/80 bg-sky-50/80 px-4 py-2.5 text-xs leading-relaxed text-sky-900 dark:border-sky-500/30 dark:bg-sky-950/40 dark:text-sky-100">
-        <b>실제 공공데이터:</b> 주변 점포는 {AREA.status.stores}, 인구·가구는 통계청 SGIS 실제 자료입니다. 지점은 가상이라 위치를 각 행정동({all.map((x) => x.dong).join("·")}) 상가 밀집 중심으로 잡았습니다.
+        <b>실제 공공데이터:</b> 주변 점포는 {AREA.status.stores}, 인구·가구는 통계청 SGIS 실제 자료입니다. {all.some((x) => x.exact) && <>{all.filter((x) => x.exact).map((x) => STORE_NAME[x.code]).join("·")}은 실제 주소 위치, </>}
+        {all.filter((x) => !x.exact).map((x) => STORE_NAME[x.code]).join("·")}은 주소가 없어 행정동({all.filter((x) => !x.exact).map((x) => x.dong).join("·")}) 상가 밀집 중심을 위치로 잡았습니다.
         인구·소득은 <b>일별 예측이 아니라 MD·가격대 전략</b> 자료이고, 아래 제안은 3개 지점 비교로 만든 <b>가설</b>입니다. 수집 {AREA.generatedAt}
       </p>
 

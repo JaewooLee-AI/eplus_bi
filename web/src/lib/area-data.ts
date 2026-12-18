@@ -7,6 +7,8 @@ export type Poi = { name: string; group: string; kind: string; chain: boolean; l
 export type AreaStore = {
   code: string;
   dong: string;
+  /** true = 실제 주소 좌표, false = 행정동 상가 밀집 중심 (가상 위치) */
+  exact?: boolean;
   lat: number;
   lon: number;
   bizInDong: number;

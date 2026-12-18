@@ -297,7 +297,7 @@ async function WeatherView({ searchParams }: { searchParams: Promise<{ store?: s
 
       <p className="mt-4 text-[11px] leading-relaxed text-ink-2">
         <b>평소 대비</b> = 그 날 매출 ÷ 앞뒤 4주 같은 요일 매출의 중앙값 − 1. 요일·계절 차이를 걷어내고 날씨 영향만 보기 위한 방식입니다.
-        공휴일과 설·추석 직전 10일은 특수 수요라 비교에서 뺐습니다. 남양주에는 기상청 종관관측소(ASOS)가 없어 가장 가까운 서울 관측소 값을 사용합니다.
+        공휴일과 설·추석 직전 10일은 특수 수요라 비교에서 뺐습니다. 남양주·광주에는 기상청 종관관측소(ASOS)가 없어 가장 가까운 서울 관측소 값을 사용합니다.
       </p>
     </>
   );

@@ -8,8 +8,8 @@ id,store_code,name,category_code,counterparty,amount,pay_day,account_id,is_varia
 7,PN,무인경비,security,에스원,330000,26,2,False
 8,PN,POS유지보수,rental,(주)포스뱅크,250000,15,2,False
 9,PN,포장재·소모품,supplies,(주)대성포장,2800000,25,2,True
-10,HP,임대료,rent,호평타워관리단,12000000,5,4,False
-11,HP,관리비,maintenance,호평타워관리단관리,2736000,25,4,True
+10,HP,임대료,rent,광주타워관리단,12000000,5,4,False
+11,HP,관리비,maintenance,광주타워관리단관리,2736000,25,4,True
 12,HP,전기요금,utility_elec,한국전력공사,3960000,20,4,True
 13,HP,수도요금,utility_water,남양주시상수도,324000,25,4,True
 14,HP,도시가스,utility_gas,경기도시가스,216000,27,4,True

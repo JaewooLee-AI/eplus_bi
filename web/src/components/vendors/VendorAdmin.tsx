@@ -54,7 +54,7 @@ const CATEGORIES = [
   { code: "household", name: "생활용품" },
 ];
 const CAT_NAME: Record<string, string> = Object.fromEntries(CATEGORIES.map((c) => [c.code, c.name]));
-const STORE_NAME: Record<string, string> = { PN: "평내", HP: "호평", TG: "퇴계원", HQ: "본사" };
+const STORE_NAME: Record<string, string> = { PN: "평내", HP: "광주", TG: "퇴계원", HQ: "본사" };
 const STORE_ORDER = ["PN", "HP", "TG", "HQ"];
 const storeText = (ss: string[]) => (ss.length ? [...ss].sort((a, b) => STORE_ORDER.indexOf(a) - STORE_ORDER.indexOf(b)).map((s) => STORE_NAME[s] ?? s).join("·") : "—");
 const CYCLES = [
