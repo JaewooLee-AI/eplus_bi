@@ -16,6 +16,7 @@ import {
   IconWeather,
   IconBasket,
   IconBell,
+  IconMap,
 } from "./Icons";
 
 const NAV = [
@@ -26,6 +27,7 @@ const NAV = [
   { href: "/forecast", label: "수요 예측", icon: IconTrendUp },
   { href: "/ordering", label: "신선 발주", icon: IconBasket },
   { href: "/markdown", label: "마감·알림", icon: IconBell },
+  { href: "/area", label: "상권·시세", icon: IconMap },
 ];
 const RECON_NAV = { href: "/reconcile", label: "대사 업무", icon: IconReconcile };
 const VENDOR_NAV = { href: "/vendors", label: "매입처·고정비", icon: IconVendors };
@@ -40,7 +42,7 @@ export function TopBar({
   asOf,
   showNav = true,
 }: {
-  active: "/" | "/finance" | "/reconcile" | "/vendors" | "/fixed-costs" | "/store" | "/weather" | "/forecast" | "/ordering" | "/markdown" | "/upload" | "/admin/users";
+  active: "/" | "/finance" | "/reconcile" | "/vendors" | "/fixed-costs" | "/store" | "/weather" | "/forecast" | "/ordering" | "/markdown" | "/area" | "/upload" | "/admin/users";
   name: string;
   role?: string;
   asOf: string | null;
